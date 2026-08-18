@@ -1,0 +1,36 @@
+# Dependabot Auto-Updates
+
+# Enable vulnerability alerts
+version: 2
+
+updates:
+  # Keep dependencies up to date
+  - package-ecosystem: "pnpm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      time: "04:00"
+    open-pull-requests-limit: 5
+    # Allow GitHub to update workflow files
+    directory-limit: 10
+    # Ignore stale PRs by auto-closing them
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # Label updated PRs with update-type
+    labels:
+      - "dependencies"
+      - "auto-approved"
+    # Comment on PRs for mergers to review
+    # reviewers:
+    #   - "my-username"
+    #   - "another-username"
+    # Do not automatically merge PRs
+    # automerge: false
+    # Skip onboarding for initial projects
+    # open-pull-requests-limit: 10
+    # target-branch: ""
+    # reviewers:
+    #   - "approved-by"
+    # assignees:
+    #   - "my-username"

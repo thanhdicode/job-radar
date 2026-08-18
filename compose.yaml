@@ -1,0 +1,76 @@
+name: job-radar
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: jobradar
+      POSTGRES_USER: jobradar
+      POSTGRES_PASSWORD: jobradar_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - jobradar_postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobradar -d jobradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "jobradar_dev"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - jobradar_valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "jobradar_dev", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["observability"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    profiles: ["observability"]
+    ports:
+      - "3001:3000"
+    volumes:
+      - jobradar_grafana:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    restart: unless-stopped
+
+  fb-crawler:
+    profiles: ["fb-crawler"]
+    build:
+      context: ./apps/fb-crawler
+      dockerfile: Dockerfile
+    environment:
+      - FB_PROXY_URL=${FB_PROXY_URL:-}
+      - FB_WEBHOOK_URL=http://server:3000/api/internal/fb-event
+      - FB_SESSION_PATH=/data/sessions/fb_session.json
+      - FB_CRAWLER_CONFIG_DIR=/config
+    ports:
+      - "8100:8100"
+    volumes:
+      - jobradar_fb_sessions:/data/sessions
+      - ./apps/fb-crawler/config:/config:ro
+    restart: unless-stopped
+
+volumes:
+  jobradar_postgres:
+  jobradar_valkey:
+  jobradar_grafana:
+  jobradar_fb_sessions:

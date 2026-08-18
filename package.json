@@ -1,0 +1,53 @@
+{
+  "name": "job-radar",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-time opportunity intelligence engine. Turns public job feeds into actionable Telegram leads. TypeScript / Fastify / PostgreSQL / Valkey.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/job-radar/job-radar.git"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d postgres valkey",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f postgres valkey",
+    "infra:reset": "docker compose down -v",
+    "db:migrate": "pnpm --filter @job-radar/database run migrate",
+    "db:status": "pnpm --filter @job-radar/database run migrate:status",
+    "dev": "pnpm --filter @job-radar/server run dev",
+    "build": "pnpm -r --if-present run build",
+    "lint": "pnpm -r --if-present run lint",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "test:unit": "pnpm -r --if-present run test:unit",
+    "test:integration": "pnpm --filter @job-radar/server run test:integration",
+    "benchmark:hot": "pnpm --filter @job-radar/server run benchmark:hot",
+    "benchmark:stream": "pnpm --filter @job-radar/server run benchmark:stream",
+    "benchmark:x": "pnpm --filter @job-radar/server run benchmark:x",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
+  },
+  "packageManager": "pnpm@10.15.0",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^9.16.0",
+    "eslint-config-prettier": "^9.1.0",
+    "just-bash": "^3.3.0",
+    "pino-pretty": "^11.3.0",
+    "prettier": "^3.4.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "@vercel/connect": "0.4.3",
+    "ai": "^7.0.58",
+    "eve": "^0.39.0",
+    "zod": "4.4.3"
+  }
+}

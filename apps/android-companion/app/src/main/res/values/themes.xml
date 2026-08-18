@@ -1,0 +1,16 @@
+<resources>
+    <style name="Theme.JobRadar" parent="Theme.Material3.DayNight.DarkActionBar">
+        <item name="colorPrimary">@color/jobradar_primary</item>
+        <item name="colorPrimaryVariant">@color/jobradar_primary_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/jobradar_accent</item>
+    </style>
+
+    <style name="Theme.JobRadar.Transparent" parent="Theme.JobRadar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

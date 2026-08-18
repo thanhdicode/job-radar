@@ -1,0 +1,75 @@
+# Facebook crawler configuration — Realtime GraphQL Polling
+
+crawler:
+  # Realtime polling interval (seconds between polls per group)
+  poll_interval_seconds: 300
+
+  # Max concurrent group pollers (10 groups polled simultaneously)
+  max_concurrent_polls: 10
+
+  # Max posts to fetch per poll request
+  max_posts_per_group: 20
+
+  # Minimum group members for auto-discovery
+  min_group_members: 10000
+
+  # Max groups to monitor
+  max_groups: 50
+
+  # Browser settings (only used for login_manual.py)
+  browser_type: "chromium"
+  headless: false
+  viewport_width: 1366
+  viewport_height: 768
+  locale: "en-US"
+  timezone: "America/New_York"
+
+  # Session file path (overridden by FB_SESSION_PATH env var)
+  session_file: "data/sessions/fb_session.json"
+
+  # Webhook endpoint (overridden by FB_WEBHOOK_URL env var)
+  webhook_url: "http://localhost:3000/api/internal/fb-event"
+
+  # Webhook timeout (seconds)
+  webhook_timeout_seconds: 10
+
+  # Max retries for webhook
+  webhook_max_retries: 3
+
+proxy:
+  # Proxy URL (residential proxy required for production)
+  # Format: http://user:pass@host:port
+  # Overridden by FB_PROXY_URL env var
+  url: ""
+
+  # Sticky session during login (seconds)
+  sticky_session_seconds: 600
+
+anti_detection:
+  # Delay between actions (seconds, non-uniform distribution)
+  action_delay_min: 8
+  action_delay_max: 22
+  action_delay_mode: 12  # Most delays cluster around this value
+
+  # Typing simulation (ms per character)
+  typing_delay_min: 50
+  typing_delay_max: 150
+
+  # Mouse movement (frames at 60fps)
+  mouse_frames: 30
+
+  # Scroll behavior
+  scroll_pause_min: 2
+  scroll_pause_max: 5
+  scroll_back_probability: 0.15
+
+  # Occasional backspace while typing
+  backspace_probability: 0.05
+
+server:
+  host: "0.0.0.0"
+  port: 8100
+
+logging:
+  level: "info"
+  format: "json"

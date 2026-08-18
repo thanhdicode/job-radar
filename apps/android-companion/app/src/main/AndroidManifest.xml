@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- NotificationListenerService requires this permission binding. -->
+    <permission
+        android:name="com.jobradar.companion.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+        android:label="@string/notification_listener_label"
+        android:protectionLevel="signature" />
+
+    <application
+        android:name=".JobRadarApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.JobRadar"
+        android:usesCleartextTraffic="false"
+        tools:targetApi="31">
+
+        <!-- Diagnostic / main entry point -->
+        <activity
+            android:name=".ui.DiagnosticActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.JobRadar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pairing flow -->
+        <activity
+            android:name=".ui.PairingActivity"
+            android:exported="false"
+            android:label="@string/pairing_title"
+            android:theme="@style/Theme.JobRadar" />
+
+        <!-- Settings -->
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title"
+            android:theme="@style/Theme.JobRadar" />
+
+        <!-- Deep-link handler: jobradar://facebook/open/{opaqueEventId} -->
+        <activity
+            android:name=".ui.NotificationOpenActivity"
+            android:exported="true"
+            android:theme="@style/Theme.JobRadar.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="jobradar" android:host="facebook" android:pathPrefix="/open" />
+            </intent-filter>
+        </activity>
+
+        <!-- Notification listener -->
+        <service
+            android:name=".notification.FacebookNotificationListener"
+            android:exported="false"
+            android:label="@string/notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Heartbeat foreground service -->
+        <service
+            android:name=".bridge.HeartbeatService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- WorkManager initializer (default) -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+    </application>
+
+</manifest>

@@ -1,0 +1,44 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+build/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# env/secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# logs/runtime
+logs/
+*.log
+*.pid
+.tmp/
+tmp/
+
+# IDE/OS
+.idea/
+.DS_Store
+Thumbs.db
+
+# Android
+apps/android-companion/.gradle/
+apps/android-companion/local.properties
+apps/android-companion/**/build/
+
+# test artifacts
+test-results/
+playwright-report/
+
+# local data
+.data/
+
+# Eve dev runtime snapshots
+.eve/

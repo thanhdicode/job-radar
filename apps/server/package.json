@@ -1,0 +1,40 @@
+{
+  "name": "@job-radar/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:unit": "vitest run --testPathIgnorePatterns integration",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "benchmark:hot": "tsx src/benchmark-hot-path.ts",
+    "benchmark:stream": "tsx src/benchmark-streaming-gate.ts",
+    "benchmark:x": "tsx src/benchmark-x-stream.ts",
+    "benchmark:community": "tsx src/benchmark-community.ts"
+  },
+  "dependencies": {
+    "@job-radar/config": "workspace:*",
+    "@job-radar/contracts": "workspace:*",
+    "@job-radar/core": "workspace:*",
+    "@job-radar/database": "workspace:*",
+    "@job-radar/observability": "workspace:*",
+    "bullmq": "^5.21.0",
+    "fastify": "^5.2.0",
+    "grammy": "^1.30.0",
+    "ioredis": "^5.4.0",
+    "pino": "^9.5.0",
+    "pg": "^8.13.0",
+    "prom-client": "^15.1.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.0",
+    "tsx": "^4.19.0"
+  }
+}

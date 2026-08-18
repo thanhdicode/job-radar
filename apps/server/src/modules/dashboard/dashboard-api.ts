@@ -1,0 +1,416 @@
+import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import type { Pool } from 'pg';
+import type { Logger } from '@job-radar/observability';
+
+/**
+ * Server-side API endpoints for the dashboard control plane.
+ * These are READ-ONLY endpoints that query the database for dashboard data.
+ * The dashboard never participates in the hot path.
+ */
+
+export interface DashboardApiContext {
+  pool: Pool;
+  workspaceId: string;
+  logger: Logger;
+  /** Admin session token for auth. */
+  sessionSecret: string;
+  /** Admin credentials for login. */
+  adminEmail: string;
+  adminPasswordHash: string;
+}
+
+interface SessionInfo {
+  sessionId: string;
+  expiresAt: number;
+}
+
+const SESSIONS = new Map<string, number>(); // sessionId -> expiry timestamp
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const LOGIN_RATE_LIMIT = new Map<string, number[]>(); // ip -> timestamps
+const LOGIN_RATE_LIMIT_PER_MIN = 5;
+
+function checkLoginRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowStart = now - 60_000;
+  const arr = LOGIN_RATE_LIMIT.get(ip) ?? [];
+  const recent = arr.filter((t) => t > windowStart);
+  if (recent.length >= LOGIN_RATE_LIMIT_PER_MIN) {
+    LOGIN_RATE_LIMIT.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  LOGIN_RATE_LIMIT.set(ip, recent);
+  return true;
+}
+
+function createSession(): SessionInfo {
+  const sessionId = `sess_${crypto.randomUUID()}`;
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  SESSIONS.set(sessionId, expiresAt);
+  return { sessionId, expiresAt };
+}
+
+function validateSession(sessionId: string | undefined): boolean {
+  if (!sessionId) return false;
+  const expiry = SESSIONS.get(sessionId);
+  if (!expiry) return false;
+  if (expiry < Date.now()) {
+    SESSIONS.delete(sessionId);
+    return false;
+  }
+  return true;
+}
+
+function getSessionFromRequest(req: FastifyRequest): string | undefined {
+  const cookie = req.headers.cookie;
+  if (typeof cookie !== 'string') return undefined;
+  const match = cookie.match(/jobradar_session=([^;]+)/);
+  return match?.[1];
+}
+
+function requireAuth(req: FastifyRequest, reply: FastifyReply, _ctx: DashboardApiContext): boolean {
+  const sessionId = getSessionFromRequest(req);
+  if (!validateSession(sessionId)) {
+    reply.code(401).send({ error: 'UNAUTHORIZED' });
+    return false;
+  }
+  return true;
+}
+
+function setSessionCookie(reply: FastifyReply, sessionId: string): void {
+  reply.header(
+    'Set-Cookie',
+    `jobradar_session=${sessionId}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`,
+  );
+}
+
+// Simple password hash using Web Crypto API
+export async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  const computed = await hashPassword(password);
+  return computed === hash;
+}
+
+export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardApiContext): void {
+  // --- Auth ---
+
+  app.post('/api/auth/login', async (req: FastifyRequest, reply: FastifyReply) => {
+    const ip = req.ip;
+    if (!checkLoginRateLimit(ip)) {
+      reply.code(429).send({ error: 'RATE_LIMITED', message: 'Too many login attempts' });
+      return;
+    }
+    const body = req.body as { email?: string; password?: string };
+    if (!body?.email || !body?.password) {
+      reply.code(400).send({ error: 'VALIDATION_ERROR', message: 'Email and password required' });
+      return;
+    }
+    if (body.email !== ctx.adminEmail) {
+      reply.code(401).send({ error: 'INVALID_CREDENTIALS' });
+      return;
+    }
+    const valid = await verifyPassword(body.password, ctx.adminPasswordHash);
+    if (!valid) {
+      reply.code(401).send({ error: 'INVALID_CREDENTIALS' });
+      return;
+    }
+    const session = createSession();
+    setSessionCookie(reply, session.sessionId);
+    reply.code(200).send({ ok: true });
+  });
+
+  app.post('/api/auth/logout', async (req: FastifyRequest, reply: FastifyReply) => {
+    const sessionId = getSessionFromRequest(req);
+    if (sessionId) SESSIONS.delete(sessionId);
+    reply.header('Set-Cookie', 'jobradar_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+    reply.code(200).send({ ok: true });
+  });
+
+  app.get('/api/auth/status', async (req: FastifyRequest, reply: FastifyReply) => {
+    const sessionId = getSessionFromRequest(req);
+    const authenticated = validateSession(sessionId);
+    reply.code(200).send({ authenticated });
+  });
+
+  // --- Overview ---
+
+  app.get('/api/overview', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    try {
+      // HOT/CRITICAL last 24h
+      const hotCount = await ctx.pool.query(
+        `SELECT COUNT(*) as count FROM opportunities
+         WHERE workspace_id = $1 AND current_band IN ('HOT', 'CRITICAL')
+         AND first_detected_at > now() - interval '24 hours'`,
+        [ctx.workspaceId],
+      );
+      // Total counts by band
+      const bandCounts = await ctx.pool.query(
+        `SELECT current_band, COUNT(*) as count FROM opportunities
+         WHERE workspace_id = $1 AND first_detected_at > now() - interval '24 hours'
+         GROUP BY current_band`,
+        [ctx.workspaceId],
+      );
+      // Top sources
+      const topSources = await ctx.pool.query(
+        `SELECT o.connector_type, COUNT(*) as count FROM observations o
+         JOIN opportunities op ON o.opportunity_id = op.id
+         WHERE op.workspace_id = $1 AND op.first_detected_at > now() - interval '24 hours'
+         GROUP BY o.connector_type ORDER BY count DESC LIMIT 10`,
+        [ctx.workspaceId],
+      );
+      // Notification stats
+      const notifStats = await ctx.pool.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'SENT') as sent,
+           COUNT(*) FILTER (WHERE status = 'FAILED') as failed,
+           COUNT(*) as total
+         FROM notification_intents ni
+         JOIN opportunities op ON ni.opportunity_id = op.id
+         WHERE op.workspace_id = $1 AND ni.created_at > now() - interval '24 hours'`,
+        [ctx.workspaceId],
+      );
+      reply.code(200).send({
+        hotCritical24h: Number(hotCount.rows[0]?.count ?? 0),
+        bands: bandCounts.rows.map((r) => ({ band: r.current_band, count: Number(r.count) })),
+        topSources: topSources.rows.map((r) => ({ source: r.connector_type, count: Number(r.count) })),
+        notifications: {
+          sent: Number(notifStats.rows[0]?.sent ?? 0),
+          failed: Number(notifStats.rows[0]?.failed ?? 0),
+          total: Number(notifStats.rows[0]?.total ?? 0),
+        },
+      });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard overview error');
+      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  // --- Leads (paginated) ---
+
+  app.get('/api/leads', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    try {
+      const query = req.query as {
+        page?: string;
+        limit?: string;
+        band?: string;
+        source?: string;
+        status?: string;
+        q?: string;
+      };
+      const page = Math.max(1, Number(query.page ?? 1));
+      const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
+      const offset = (page - 1) * limit;
+
+      const conditions: string[] = ['workspace_id = $1'];
+      const params: unknown[] = [ctx.workspaceId];
+      let paramIdx = 2;
+
+      if (query.band) {
+        conditions.push(`current_band = $${paramIdx++}`);
+        params.push(query.band);
+      }
+      if (query.source) {
+        conditions.push(`EXISTS (
+          SELECT 1 FROM observations o WHERE o.opportunity_id = opportunities.id
+          AND o.connector_type = $${paramIdx++})`);
+        params.push(query.source);
+      }
+      if (query.status) {
+        conditions.push(`status = $${paramIdx++}`);
+        params.push(query.status);
+      }
+      if (query.q) {
+        conditions.push(`canonical_text ILIKE $${paramIdx++}`);
+        params.push(`%${query.q}%`);
+      }
+
+      const where = conditions.join(' AND ');
+      const countRes = await ctx.pool.query(
+        `SELECT COUNT(*) as count FROM opportunities WHERE ${where}`,
+        params,
+      );
+      const total = Number(countRes.rows[0]?.count ?? 0);
+
+      params.push(limit);
+      params.push(offset);
+      const dataRes = await ctx.pool.query(
+        `SELECT id, status, current_fast_score, current_band, title, canonical_text,
+                first_published_at, first_detected_at, alerted_at, saved, created_at
+         FROM opportunities WHERE ${where}
+         ORDER BY first_detected_at DESC LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
+        params,
+      );
+
+      reply.code(200).send({
+        leads: dataRes.rows,
+        pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+      });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard leads error');
+      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  // --- Lead detail ---
+
+  app.get('/api/leads/:id', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const oppRes = await ctx.pool.query(
+        `SELECT * FROM opportunities WHERE id = $1 AND workspace_id = $2`,
+        [id, ctx.workspaceId],
+      );
+      if (oppRes.rows.length === 0) {
+        reply.code(404).send({ error: 'NOT_FOUND' });
+        return;
+      }
+      const obsRes = await ctx.pool.query(
+        `SELECT * FROM observations WHERE opportunity_id = $1 ORDER BY connector_received_at DESC`,
+        [id],
+      );
+      const scoreRes = await ctx.pool.query(
+        `SELECT * FROM score_results WHERE observation_id IN (SELECT id FROM observations WHERE opportunity_id = $1) ORDER BY created_at DESC LIMIT 10`,
+        [id],
+      );
+      const notifRes = await ctx.pool.query(
+        `SELECT * FROM notification_intents WHERE opportunity_id = $1 ORDER BY created_at DESC`,
+        [id],
+      );
+      reply.code(200).send({
+        opportunity: oppRes.rows[0],
+        observations: obsRes.rows,
+        scores: scoreRes.rows,
+        notifications: notifRes.rows,
+      });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard lead detail error');
+      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  // --- Sources ---
+
+  app.get('/api/sources', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    try {
+      const res = await ctx.pool.query(
+        `SELECT id, connector_type, name, enabled, status, access_basis, access_reviewed_at,
+                last_event_at, last_success_at, last_error_at, created_at
+         FROM sources WHERE workspace_id = $1 ORDER BY connector_type`,
+        [ctx.workspaceId],
+      );
+      // Never return config_json or credentials
+      reply.code(200).send({
+        sources: res.rows.map((r) => ({
+          id: r.id,
+          connectorType: r.connector_type,
+          name: r.name,
+          enabled: r.enabled,
+          status: r.status,
+          accessBasis: r.access_basis,
+          accessReviewedAt: r.access_reviewed_at,
+          lastEventAt: r.last_event_at,
+          lastSuccessAt: r.last_success_at,
+          lastErrorAt: r.last_error_at,
+          createdAt: r.created_at,
+        })),
+      });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard sources error');
+      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  // --- Analytics ---
+
+  app.get('/api/analytics', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    try {
+      const days = Math.min(90, Math.max(1, Number((req.query as { days?: string }).days ?? 30)));
+      // Funnel
+      const funnel = await ctx.pool.query(
+        `SELECT
+           COUNT(*) as detected,
+           COUNT(*) FILTER (WHERE alerted_at IS NOT NULL) as alerted,
+           COUNT(*) FILTER (WHERE saved = true) as saved,
+           COUNT(*) FILTER (WHERE status = 'CONTACTED') as contacted,
+           COUNT(*) FILTER (WHERE status = 'WON') as won,
+           COUNT(*) FILTER (WHERE status = 'LOST') as lost
+         FROM opportunities
+         WHERE workspace_id = $1 AND first_detected_at > now() - ($2 || ' days')::interval`,
+        [ctx.workspaceId, String(days)],
+      );
+      // By source
+      const bySource = await ctx.pool.query(
+        `SELECT o.connector_type, COUNT(*) as count
+         FROM observations o
+         JOIN opportunities op ON o.opportunity_id = op.id
+         WHERE op.workspace_id = $1 AND op.first_detected_at > now() - ($2 || ' days')::interval
+         GROUP BY o.connector_type ORDER BY count DESC`,
+        [ctx.workspaceId, String(days)],
+      );
+      // By band
+      const byBand = await ctx.pool.query(
+        `SELECT current_band, COUNT(*) as count
+         FROM opportunities
+         WHERE workspace_id = $1 AND first_detected_at > now() - ($2 || ' days')::interval
+         GROUP BY current_band`,
+        [ctx.workspaceId, String(days)],
+      );
+      reply.code(200).send({
+        funnel: funnel.rows[0],
+        bySource: bySource.rows.map((r) => ({ source: r.connector_type, count: Number(r.count) })),
+        byBand: byBand.rows.map((r) => ({ band: r.current_band, count: Number(r.count) })),
+      });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard analytics error');
+      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  // --- Devices ---
+
+  app.get('/api/devices', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    try {
+      const res = await ctx.pool.query(
+        `SELECT id, device_name, credential_prefix, app_version, android_version, device_model,
+                capability_level, enabled, last_seen_at, last_event_at, notification_count,
+                revoked_at, created_at
+         FROM android_devices WHERE workspace_id = $1 ORDER BY created_at DESC`,
+        [ctx.workspaceId],
+      );
+      reply.code(200).send({ devices: res.rows });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard devices error');
+      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+    }
+  });
+
+  // --- SSE for live updates ---
+
+  app.get('/api/events/stream', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    reply.raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    });
+    // Send a heartbeat every 15 seconds
+    const interval = setInterval(() => {
+      reply.raw.write('event: ping\ndata: {}\n\n');
+    }, 15000);
+    req.raw.on('close', () => {
+      clearInterval(interval);
+    });
+  });
+}

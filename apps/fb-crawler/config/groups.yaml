@@ -1,0 +1,102 @@
+groups:
+  # --- Vietnam IT job groups (real, found via Facebook search) ---
+  - id: "laptrinhvienit"
+    url: "https://www.facebook.com/groups/laptrinhvienit/"
+    enabled: true
+    locale: vi
+
+  - id: "904886902105795"
+    url: "https://www.facebook.com/groups/904886902105795/"
+    enabled: true
+    locale: vi
+
+  - id: "1774058779944228"
+    url: "https://www.facebook.com/groups/1774058779944228/"
+    enabled: true
+    locale: vi
+
+  - id: "927735715311334"
+    url: "https://www.facebook.com/groups/927735715311334/"
+    enabled: true
+    locale: vi
+
+  - id: "1696546370626089"
+    url: "https://www.facebook.com/groups/1696546370626089/"
+    enabled: true
+    locale: vi
+
+  - id: "vieclam.itvnn"
+    url: "https://www.facebook.com/groups/vieclam.itvnn/"
+    enabled: true
+    locale: vi
+
+  - id: "1511694375646015"
+    url: "https://www.facebook.com/groups/1511694375646015/"
+    enabled: true
+    locale: vi
+
+  - id: "itaihub"
+    url: "https://www.facebook.com/groups/itaihub/"
+    enabled: true
+    locale: vi
+
+  - id: "tuyendungkisuIT"
+    url: "https://www.facebook.com/groups/tuyendungkisuIT/"
+    enabled: true
+    locale: vi
+
+  - id: "1523459548029885"
+    url: "https://www.facebook.com/groups/1523459548029885/"
+    enabled: true
+    locale: vi
+
+  - id: "1139613994773233"
+    url: "https://www.facebook.com/groups/1139613994773233/"
+    enabled: true
+    locale: vi
+
+  - id: "2294650930891084"
+    url: "https://www.facebook.com/groups/2294650930891084/"
+    enabled: true
+    locale: vi
+
+  - id: "1330112227360027"
+    url: "https://www.facebook.com/groups/1330112227360027/"
+    enabled: true
+    locale: vi
+
+  - id: "nopcv"
+    url: "https://www.facebook.com/groups/nopcv/"
+    enabled: true
+    locale: vi
+
+  - id: "242476529812872"
+    url: "https://www.facebook.com/groups/242476529812872/"
+    enabled: true
+    locale: vi
+
+  - id: "538869532963572"
+    url: "https://www.facebook.com/groups/538869532963572/"
+    enabled: true
+    locale: vi
+
+  # --- User's joined groups (code/freelance related) ---
+  - id: "9788885511216732"
+    url: "https://www.facebook.com/groups/9788885511216732/"
+    enabled: true
+    locale: vi
+
+  - id: "thuecodetooltheoyeucau"
+    url: "https://www.facebook.com/groups/thuecodetooltheoyeucau/"
+    enabled: true
+    locale: vi
+
+  - id: "1969740540418079"
+    url: "https://www.facebook.com/groups/1969740540418079/"
+    enabled: true
+    locale: vi
+
+  - id: "1104882584238051"
+    url: "https://www.facebook.com/groups/1104882584238051/"
+    enabled: true
+    locale: vi

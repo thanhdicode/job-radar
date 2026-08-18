@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+local.properties
+captures/
+
+# Keystore
+*.jks
+*.keystore
+
+# APK / AAR
+*.apk
+*.aab
+*.aar
+
+# Logs
+*.log

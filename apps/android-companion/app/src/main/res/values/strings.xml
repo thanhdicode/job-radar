@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">JobRadar</string>
+    <string name="notification_listener_label">JobRadar Facebook Bridge</string>
+    <string name="pairing_title">Pair Device</string>
+    <string name="settings_title">Settings</string>
+
+    <!-- Diagnostic -->
+    <string name="diag_title">JobRadar Diagnostic</string>
+    <string name="diag_pairing_status">Pairing Status</string>
+    <string name="diag_device_id">Device ID</string>
+    <string name="diag_not_paired">Not paired</string>
+    <string name="diag_paired">Paired</string>
+    <string name="diag_capability">Capability Level</string>
+    <string name="diag_notification_count">Notifications Captured</string>
+    <string name="diag_last_event">Last Event Time</string>
+    <string name="diag_never">Never</string>
+    <string name="diag_listener_status">Listener Status</string>
+    <string name="diag_listener_enabled">Notification Access: Enabled</string>
+    <string name="diag_listener_disabled">Notification Access: Disabled</string>
+    <string name="diag_enable_listener">Enable Notification Access</string>
+    <string name="diag_pair">Pair with Server</string>
+    <string name="diag_test_upload">Send Test Event</string>
+    <string name="diag_open_settings">Settings</string>
+    <string name="diag_captured_fields">Captured Notification Fields</string>
+    <string name="diag_no_notifications">No Facebook notifications captured yet.</string>
+
+    <!-- Pairing -->
+    <string name="pairing_hint">Enter the pairing code shown in the JobRadar dashboard.</string>
+    <string name="pairing_code">Pairing Code</string>
+    <string name="pairing_device_name">Device Name (e.g. Pixel 8)</string>
+    <string name="pairing_server_url">Server URL</string>
+    <string name="pairing_submit">Pair</string>
+    <string name="pairing_success">Device paired successfully.</string>
+    <string name="pairing_failed">Pairing failed: %1$s</string>
+    <string name="pairing_in_progress">Pairing…</string>
+
+    <!-- Settings -->
+    <string name="settings_server_url">Server URL</string>
+    <string name="settings_retention">Local retention (hours)</string>
+    <string name="settings_redact_logs">Redact personal info in logs</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_unpair">Unpair Device</string>
+    <string name="settings_unpair_confirm">Remove device credentials? Captured data remains on server.</string>
+    <string name="settings_saved">Settings saved.</string>
+
+    <!-- Open action -->
+    <string name="open_opening">Opening original notification…</string>
+    <string name="open_expired">Original notification is no longer available.</string>
+    <string name="open_not_found">Event not found on this device.</string>
+    <string name="open_no_intent">This notification did not have an open action.</string>
+    <string name="open_fallback">Open Facebook</string>
+
+    <!-- Notification channels -->
+    <string name="channel_heartbeat_name">Heartbeat</string>
+    <string name="channel_heartbeat_desc">Periodic server heartbeat status</string>
+</resources>
