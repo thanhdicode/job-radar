@@ -1,164 +1,122 @@
-# JobRadar Deployment Documentation
+# JobRadar — Production Deployment ($0 chi phí)
 
-## Quick Deploy (5 minutes)
+> Kiến trúc single-VM: **Oracle Cloud Always Free (ARM Ampere A1 — 4 OCPU / 24GB RAM /
+> 200GB disk, free vĩnh viễn)** chạy toàn bộ stack qua Docker Compose.
+> Dashboard + API + TLS cùng 1 domain → không cần CORS, cookie SameSite=Strict giữ nguyên.
 
-### Prerequisites
+---
 
-- A VPS running Ubuntu 24.04 (Oracle Cloud Free Tier recommended)
-- A domain name (or free subdomain from DuckDNS/No-IP)
-- Git installed on your local machine
+## 1. Tại sao phương án này là $0
 
-### Step 1: Get a Free VPS
+| Thành phần | Dịch vụ | Free tier (đã verify) |
+|---|---|---|
+| VM chạy server+DB+cache+dashboard+TLS | **Oracle Cloud Always Free** | ARM A1 4 OCPU/24GB, 200GB, luôn miễn phí |
+| TLS certificate | Caddy (Let's Encrypt) | miễn phí tự động |
+| Domain | DuckDNS subdomain | miễn phí |
+| Monitoring (tùy chọn) | Prometheus + Grafana trên chính VM | miễn phí |
+| Backup | script cron vào local disk / rclone | miễn phí |
 
-#### Oracle Cloud (Always Free - ARM Ampere)
-1. Sign up at https://www.oracle.com/cloud/free/
-2. Create an **Ampere A1** instance (2 OCPUs, 12 GB RAM)
-3. Choose Ubuntu 24.04 as OS
-4. Download the SSH private key
-5. Note the public IP address
+**Phương án thay thế** (nếu Oracle hết capacity region của bạn):
+- Postgres managed: **Neon Free** (0.5GB, scale-to-zero) — thay service postgres
+- Valkey: **Upstash Free** (500K commands/tháng) — thay service valkey
+- Dashboard riêng lẻ: **Vercel Hobby** (non-commercial — cá nhân dùng OK)
 
-#### Free Domain Options
-- **DuckDNS**: https://www.duckns.org (free `*.duckdns.org`)
-- **No-IP**: https://www.noip.com (free `*.ddns.net`)
-- **Cloudflare**: Free DNS + proxy (use your own domain)
+Chi phí: **0đ/tháng**. Giới hạn thực tế: 24GB RAM đủ dư cho ~2.500 jobs/ngày;
+Neon 0.5GB đủ ~6 tháng dữ liệu với retention mặc định.
 
-### Step 2: DNS Configuration
+---
 
-Point your domain to your VPS IP:
+## 2. Các bước deploy (~30 phút)
 
+### Bước 1 — Tạo VM Oracle
+1. Đăng ký cloud.oracle.com (cần thẻ để verify, không bị charge Always Free).
+2. Compute → Create Instance:
+   - Image: **Ubuntu 24.04**
+   - Shape: **VM.Standard.A1.Flex**, 4 OCPU / 24 GB
+   - Boot volume: 200 GB
+   - ⚠️ Nếu báo *out of capacity*: thử lại giờ thấp điểm (2–7h sáng VN) hoặc đổi
+     availability domain; đây là vấn đề phổ biến và chỉ cần kiên nhẫn.
+3. Ingress rule: mở port **22, 80, 443**.
+
+### Bước 2 — DNS
+DuckDNS → tạo subdomain (vd `jobradar.duckdns.org`) → trỏ về public IP của VM.
+
+### Bước 3 — Bootstrap VPS
 ```bash
-# Example: jobradar.duckdns.org -> 203.0.113.1
-A     jobradar.duckdns.org  -> 203.0.113.1
-CNAME *.jobradar.duckdns.org -> jobradar.duckdns.org
-```
-
-### Step 3: Connect to VPS & Bootstrap
-
-```bash
-# From your local machine
-ssh -i ~/.ssh/your-key.pem ubuntu@203.0.113.1
-
-# On VPS
-sudo bash -c "$(curl -fsSL https://raw.githubusercontent.com/your-org/job-radar/main/infra/deploy/bootstrap-vps.sh)"
-```
-
-### Step 4: Configure Environment
-
-```bash
-# On VPS
+ssh ubuntu@<VM_IP>
+git clone https://github.com/thanhdicode/job-radar.git /opt/job-radar
 cd /opt/job-radar
-cp .env.example .env
-
-# Edit with your secrets
-nano .env
+sudo bash infra/deploy/bootstrap-vps.sh        # docker + ufw + fail2ban + hardening
 ```
 
-Required variables:
+### Bước 4 — Environment
 ```bash
-POSTGRES_PASSWORD=your_strong_password
-VALKEY_PASSWORD=your_strong_password
-TELEGRAM_BOT_TOKEN=your_bot_token
-TELEGRAM_ALERT_CHAT_ID=your_chat_id
-APP_DOMAIN=jobradar.duckdns.org
-TLS_EMAIL=your-email@example.com
+cp .env.production.example .env
+openssl rand -hex 24   # POSTGRES_PASSWORD
+openssl rand -hex 32   # SESSION_SECRET
+openssl rand -hex 16   # TELEGRAM_WEBHOOK_SECRET (tuỳ chọn)
+nano .env              # điền các giá trị __CHANGE_ME__
 ```
+Bắt buộc đúng: `APP_DOMAIN`, `POSTGRES_PASSWORD`, `VALKEY_PASSWORD`,
+`SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_ID`,
+`ADMIN_EMAIL`, `ADMIN_PASSWORD_BOOTSTRAP`.
 
-### Step 5: Deploy
-
+### Bước 5 — Build & chạy
 ```bash
-cd /opt/job-radar
-docker compose -f infra/deploy/compose.vps.yaml up -d
-
-# Verify
-docker compose -f infra/deploy/compose.vps.yaml ps
-curl -s https://jobradar.duckdns.org/health
+sudo docker compose -f compose.prod.yaml up -d --build
+# Migration (chạy trong container, image đã đóng gói sẵn file SQL):
+sudo docker compose -f compose.prod.yaml exec server node packages/database/dist/migrate.js
 ```
 
-### Step 6: Enable Telegram Webhook
-
+Kiểm tra:
 ```bash
-curl -X POST "https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://jobradar.duckns.org/api/telegram/webhook", "secret_token": "your_webhook_secret"}'
+curl -s https://$APP_DOMAIN/health/live          # {"status":"live"}
+docker compose -f compose.prod.yaml ps           # tất cả healthy
 ```
 
-### Step 7: Enable Threads/X/Bluesky
-
-Edit `.env`:
+### Bước 6 — Telegram webhook (để nhận callback SAVE/CONTACTED)
 ```bash
-THREADS_ENABLED=true
-THREADS_ACCESS_TOKEN=your_threads_token
-BLUESKY_ENABLED=true
-MASTODON_ENABLED=true
-MASTODON_INSTANCES_JSON='[{"id":"mastodon-social","baseUrl":"https://mastodon.social","accessToken":"your_token","streams":["public"]}]'
+curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
+  -d "url=https://$APP_DOMAIN/webhooks/telegram" \
+  -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
 ```
+Không set webhook cũng chạy được: hệ thống vẫn gửi alert outbound bình thường,
+chỉ thiếu nút bấm feedback trong chat.
 
-Then restart:
+### Bước 7 — Backup tự động
 ```bash
-docker compose -f infra/deploy/compose.vps.yaml restart server
+crontab -e
+# 03:00 hằng ngày: dump postgres + rotate
+0 3 * * * cd /opt/job-radar && sudo ./scripts/backup.sh >> /var/log/jobradar-backup.log 2>&1
 ```
+Restore drill: `./scripts/restore.sh <dump-file>` (chạy thử 1 lần sau khi lên production —
+MVP gate #6 yêu cầu backup restore test PASS).
 
 ---
 
-## GitHub Actions CD (Auto Deploy)
+## 3. Bảo mật đã bật sẵn
+- Postgres/Valkey chỉ bind `127.0.0.1` trong Docker network — không expose ra ngoài
+- UFW chỉ mở 22/80/443 + fail2ban SSH
+- Caddy: security headers, HSTS, HTTP→HTTPS redirect
+- Server: rate-limit 100 req/phút, Zod validation mọi boundary, secret redact logs
+- Dashboard: session HttpOnly SameSite=Strict, admin credentials bootstrap
+- Secrets: toàn bộ qua `.env`, không bao giờ commit
 
-Push to `main` branch → Auto deploy to VPS:
-
-See `.github/workflows/deploy.yml` for implementation.
-
----
-
-## Monitoring
-
-- **Grafana**: https://jobradar.duckdns.org:3001 (default: admin/admin)
-- **Prometheus**: http://localhost:9090
-- **Logs**: `docker compose logs -f server`
-
----
-
-## Backup & Restore
-
-### Manual Backup
+## 4. Vận hành hàng ngày
 ```bash
-./scripts/backup.sh full
+# Xem trạng thái connector (RUNNING/DEGRADED/RATE_LIMITED per nguồn)
+curl -s https://$APP_DOMAIN/health/connectors | jq
+
+# Metrics nội bộ (SSH tunnel rồi mở localhost:9090)
+ssh -L 9090:localhost:9090 ubuntu@<VM_IP>
+ssh -L 3001:localhost:3001 ubuntu@<VM_IP>   # Grafana
+
+# Update version mới
+cd /opt/job-radar && git pull
+sudo docker compose -f compose.prod.yaml up -d --build
 ```
 
-### Auto Backup
-Automatically runs every 12 hours via Docker Backup container.
-
-### Restore
-```bash
-./scripts/restore.sh /opt/job-radar/backup/full/postgres_20260822_120000.dump
-```
-
----
-
-## Security Checklist
-
-- [x] UFW firewall enabled
-- [x] Fail2Ban for SSH brute force
-- [x] TLS 1.3 via Caddy/Let's Encrypt
-- [x] Automatic security updates
-- [x] No root SSH login
-- [x] Strong passwords for DB
-- [x] Secrets in .env (not in git)
-
----
-
-## Troubleshooting
-
-### View Logs
-```bash
-docker compose -f infra/deploy/compose.vps.yaml logs -f --tail=100
-```
-
-### Restart Service
-```bash
-docker compose -f infra/deploy/compose.vps.yaml restart server
-```
-
-### Check Container Health
-```bash
-docker compose -f infra/deploy/compose.vps.yaml ps
-docker inspect --format='{{.State.Health.Status}}' server
-```
+## 5. Chi phí & giới hạn tóm tắt
+- Oracle Always Free: **không expire**, nhưng vượt 200GB disk / out-of-capacity là
+  hai rủi ro chính → đặt retention hợp lý (đã cấu hình) + monitor dung lượng.
+- Toàn bộ connectors đều flag-OFF/OFF-by-default trừ nhóm public API — bật dần theo nhu cầu.

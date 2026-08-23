@@ -22,7 +22,9 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
 
   // === Security: CORS ===
   await app.register(cors, {
-    origin: ctx.allowedOrigins ?? ['http://localhost:3000', 'http://localhost:3001'],
+    origin: ctx.allowedOrigins && ctx.allowedOrigins.length > 0
+      ? ctx.allowedOrigins
+      : ['http://localhost:3000', 'http://localhost:3001'],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Telegram-Bot-Api-Secret-Token'],
     credentials: true,

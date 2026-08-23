@@ -108,6 +108,8 @@ const envSchema = z.object({
   APP_VERSION: z.string().default('dev'),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
   APP_TIMEZONE: z.string().default('Asia/Ho_Chi_Minh'),
+  /** Comma-separated extra CORS origins for the API (e.g. dashboard origin). */
+  ALLOWED_ORIGINS: z.string().default(''),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -568,6 +570,8 @@ export interface ParsedConfig {
   jobboards: JobBoardsConfig;
   reddit: RedditConfig;
   jobspy: JobSpyConfig;
+  /** Extra CORS origins parsed from ALLOWED_ORIGINS (csv). */
+  allowedOrigins: string[];
   isProduction: boolean;
 }
 
@@ -1103,6 +1107,7 @@ export function parseConfig(input: Record<string, string | undefined>): ParsedCo
     jobboards,
     reddit,
     jobspy,
+    allowedOrigins: parseUrlList(env.ALLOWED_ORIGINS),
     isProduction: env.NODE_ENV === 'production',
   };
 }

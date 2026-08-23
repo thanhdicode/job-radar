@@ -22,6 +22,8 @@ COPY --from=builder /app/apps/server/dist ./apps/server/dist
 COPY --from=builder /app/packages/core/dist ./packages/core/dist
 COPY --from=builder /app/packages/config/dist ./packages/config/dist
 COPY --from=builder /app/packages/database/dist ./packages/database/dist
+# SQL migration files must ship with the image (migrator reads ../migrations).
+COPY --from=builder /app/packages/database/migrations ./packages/database/migrations
 COPY --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --from=builder /app/packages/observability/dist ./packages/observability/dist
 RUN chown -R appuser:appgroup /app

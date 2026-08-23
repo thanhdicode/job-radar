@@ -183,6 +183,7 @@ async function main(): Promise<void> {
     workspaceId: DEFAULT_WORKSPACE_ID,
     alertMaxAgeSeconds: config.telegram.alertMaxAgeSeconds,
     connectors,
+    ...(config.allowedOrigins.length > 0 ? { allowedOrigins: config.allowedOrigins } : {}),
     ...(config.telegram.ownerUserId ? { telegramOwnerUserId: config.telegram.ownerUserId } : {}),
     ...(config.telegram.webhookSecret ? { telegramWebhookSecret: config.telegram.webhookSecret } : {}),
     ...(config.telegram.webhookPathSecret ? { telegramWebhookPathSecret: config.telegram.webhookPathSecret } : {}),
