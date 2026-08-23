@@ -71,7 +71,7 @@ function getSessionFromRequest(req: FastifyRequest): string | undefined {
 function requireAuth(req: FastifyRequest, reply: FastifyReply, _ctx: DashboardApiContext): boolean {
   const sessionId = getSessionFromRequest(req);
   if (!validateSession(sessionId)) {
-    reply.code(401).send({ error: 'UNAUTHORIZED' });
+    reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } });
     return false;
   }
   return true;
@@ -103,21 +103,21 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
   app.post('/api/auth/login', async (req: FastifyRequest, reply: FastifyReply) => {
     const ip = req.ip;
     if (!checkLoginRateLimit(ip)) {
-      reply.code(429).send({ error: 'RATE_LIMITED', message: 'Too many login attempts' });
+      reply.code(429).send({ error: { code: 'RATE_LIMITED', message: 'Too many login attempts' } });
       return;
     }
     const body = req.body as { email?: string; password?: string };
     if (!body?.email || !body?.password) {
-      reply.code(400).send({ error: 'VALIDATION_ERROR', message: 'Email and password required' });
+      reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Email and password required' } });
       return;
     }
     if (body.email !== ctx.adminEmail) {
-      reply.code(401).send({ error: 'INVALID_CREDENTIALS' });
+      reply.code(401).send({ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } });
       return;
     }
     const valid = await verifyPassword(body.password, ctx.adminPasswordHash);
     if (!valid) {
-      reply.code(401).send({ error: 'INVALID_CREDENTIALS' });
+      reply.code(401).send({ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } });
       return;
     }
     const session = createSession();
@@ -188,7 +188,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       });
     } catch (err) {
       ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard overview error');
-      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
   });
 
@@ -272,7 +272,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       });
     } catch (err) {
       ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard leads error');
-      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
   });
 
@@ -287,7 +287,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
         [id, ctx.workspaceId],
       );
       if (oppRes.rows.length === 0) {
-        reply.code(404).send({ error: 'NOT_FOUND' });
+        reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Not found' } });
         return;
       }
       const obsRes = await ctx.pool.query(
@@ -310,7 +310,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       });
     } catch (err) {
       ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard lead detail error');
-      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
   });
 
@@ -343,7 +343,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       });
     } catch (err) {
       ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard sources error');
-      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
   });
 
@@ -390,7 +390,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       });
     } catch (err) {
       ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard analytics error');
-      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
   });
 
@@ -409,7 +409,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       reply.code(200).send({ devices: res.rows });
     } catch (err) {
       ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard devices error');
-      reply.code(500).send({ error: 'INTERNAL_ERROR' });
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
     }
   });
 

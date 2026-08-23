@@ -183,9 +183,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       return mockFor<T>(path);
     }
 
-    const errBody = body as { error?: { code?: string; message?: string } } | null;
-    const code = errBody?.error?.code ?? 'UNKNOWN_ERROR';
-    const message = errBody?.error?.message ?? res.statusText;
+    const errBody = body as {
+      error?: { code?: string; message?: string } | string;
+    } | null;
+    const rawError = errBody?.error;
+    const code = typeof rawError === 'object' && rawError !== null ? (rawError.code ?? 'UNKNOWN_ERROR') : (typeof rawError === 'string' ? rawError : 'UNKNOWN_ERROR');
+    const message = typeof rawError === 'object' && rawError !== null ? (rawError.message ?? res.statusText) : (typeof rawError === 'string' ? rawError.replace(/_/g, ' ').toLowerCase() : res.statusText);
     throw new ApiRequestError(res.status, code, message);
   }
 

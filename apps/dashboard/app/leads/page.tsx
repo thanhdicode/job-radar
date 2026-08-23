@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthGuard } from '@/components/AuthGuard';
@@ -59,8 +59,9 @@ function LeadsContent() {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [freshCount, setFreshCount] = useState(0);
 
-  // Live updates: SSE pushes 'leads' events when new opportunities land.
-  // A banner appears — user clicks to load, current filters/page stay intact.
+  // Live updates (1/2): SSE pushes 'leads' events when new opportunities land
+  // (works on production Caddy). A banner appears — user clicks to load;
+  // current filters/page stay intact.
   useEffect(() => {
     const es = new EventSource('/api/events/stream');
     const onLeads = (e: MessageEvent): void => {
@@ -76,6 +77,28 @@ function LeadsContent() {
       es.removeEventListener('leads', onLeads as EventListener);
       es.close();
     };
+  }, []);
+
+  // Live updates (2/2): visibility-aware polling fallback. Some dev proxies
+  // buffer SSE; polling guarantees the banner regardless of transport.
+  const totalRef = useRef<number | null>(null);
+  useEffect(() => {
+    totalRef.current = data?.pagination.total ?? null;
+  }, [data]);
+  useEffect(() => {
+    const tick = async (): Promise<void> => {
+      if (document.hidden) return;
+      try {
+        const probe = await api.leads({ page: 1, limit: 1 });
+        if (totalRef.current !== null && probe.pagination.total > totalRef.current) {
+          setFreshCount((c) => Math.max(c, probe.pagination.total - totalRef.current!));
+        }
+      } catch {
+        /* offline: silent, next tick retries */
+      }
+    };
+    const id = setInterval(() => void tick(), 5_000);
+    return () => clearInterval(id);
   }, []);
 
   // Debounced search: auto-apply 400ms after typing stops.
