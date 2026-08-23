@@ -5,6 +5,7 @@ export {
   SECRET_ENV_NAMES,
   THREADS_SECRET_ENV_NAMES,
 } from './config.js';
+export { loadLocalEnv } from './load-env.js';
 export type {
   AppConfig,
   TelegramConfig,

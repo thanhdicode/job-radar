@@ -1,4 +1,7 @@
 import { runMigrations } from './migrator.js';
+import { loadLocalEnv } from '@job-radar/config';
+
+loadLocalEnv();
 
 async function main(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;

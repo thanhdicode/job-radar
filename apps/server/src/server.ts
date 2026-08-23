@@ -1,4 +1,4 @@
-import { parseConfig } from '@job-radar/config';
+import { parseConfig, loadLocalEnv } from '@job-radar/config';
 import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
 import { createPool, OpportunityRepository } from '@job-radar/database';
 import { ExactDedupEngine, SystemClock, InMemoryFeedbackStore } from '@job-radar/core';
@@ -26,6 +26,10 @@ import { createRedditRuntime, type RedditRuntime } from './modules/connectors/re
 import { createJobSpyRuntime, type JobSpyRuntime } from './modules/connectors/jobspy/index.js';
 
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
+
+// Load nearest .env before config validation (Node built-in loader; existing
+// process.env keeps precedence). Safe no-op in containers with real env.
+loadLocalEnv();
 
 async function main(): Promise<void> {
   const config = parseConfig(process.env);

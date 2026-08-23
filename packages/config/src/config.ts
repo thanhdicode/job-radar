@@ -250,7 +250,7 @@ const envSchema = z.object({
   // Job boards connector — public, key-free APIs (Remotive, RemoteOK, HackerNews)
   JOBBOARDS_ENABLED: booleanString.default('false'),
   JOBBOARDS_SOURCES_JSON: z.string().default(
-    '[{"provider":"remotive","enabled":true},{"provider":"remoteok","enabled":true},{"provider":"jobicy","enabled":true},{"provider":"himalayas","enabled":true},{"provider":"themuse","enabled":true},{"provider":"workingnomads","enabled":true},{"provider":"hackernews","enabled":true,"query":"who is hiring OR looking for a developer OR freelance"}]',
+    '[{"provider":"remotive","enabled":true},{"provider":"remoteok","enabled":true},{"provider":"jobicy","enabled":true},{"provider":"himalayas","enabled":true},{"provider":"themuse","enabled":true},{"provider":"workingnomads","enabled":true},{"provider":"landingjobs","enabled":true},{"provider":"mycareersfuture","enabled":true,"mcfSearch":"developer"},{"provider":"hackernews","enabled":true,"query":"who is hiring OR looking for a developer OR freelance"}]',
   ),
   JOBBOARDS_POLL_INTERVAL_MS: positiveInt.default('300000'),
   JOBBOARDS_REQUEST_TIMEOUT_MS: positiveInt.default('15000'),
@@ -1119,6 +1119,8 @@ const JOB_BOARD_PROVIDERS = [
   'workingnomads',
   'smartrecruiters',
   'workable',
+  'landingjobs',
+  'mycareersfuture',
 ] as const;
 
 function parseJobBoardsSourcesJson(raw: string): JobBoardsSourceConfig[] {
