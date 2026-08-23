@@ -8,7 +8,7 @@
 ![GitHub top language](https://img.shields.io/github/top_language/job-radar/job-radar?style=for-the-badge&color=00D4FF)
 ![GitHub repo size](https://img.shields.io/github/repo-size/job-radar/job-radar?style=for-the-badge&color=0B1220)
 
-[![Discord](https://img.shields.io/discord/your-discord-id?style=for-the-badge&color=7289DA&link=https://discord.gg)](https://discord.gg/your-invite)
+[![Discord](https://img.shields.io/badge/discord-community-7289DA?style=for-the-badge)](https://discord.gg/TBD)
 [![GitHub Discussions](https://img.shields.io/badge/discussions-enabled-7057FF?style=for-the-badge)](https://github.com/job-radar/job-radar/discussions)
 [![Contributing](https://img.shields.io/badge/contributions-welcome-00D4FF?style=for-the-badge)](CONTRIBUTING.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)](https://github.com/job-radar/job-radar/pulls)
@@ -22,15 +22,31 @@
 
 > **JobRadar turns public job feeds into your private deal flow** — deterministic scoring, zero-LLM hot path, Telegram alerts in <750ms.
 
+
+---
+
+## 📑 Table of Contents
+
+- [Features](#-features)
+- [Architecture](#-architecture-critical-path)
+- [Tech Stack](#-tech-stack)
+- [Quick Start](#-quick-start)
+- [Documentation](#-documentation)
+- [Live Demo](#-live-demo)
+- [Contributing](#-contributing)
+- [Release Process](#-release-process)
+- [Security](#-security)
+- [License](#-license)
+
 ---
 
 ## ✨ Features
 
 | Feature | Description |
 |---------|-------------|
-| **Multi-platform** | Threads, X (filtered stream), Bluesky, Mastodon, Discord, Facebook (Android + Browser crawler), RSS, Telegram communities |
+| **Multi-platform** | Threads, X (filtered stream), Bluesky, Mastodon, Discord, Facebook (Android + Browser crawler), RSS, Telegram communities, ATS job boards (Greenhouse, Lever, Ashby), public job boards (Remotive, RemoteOK, HackerNews), Reddit (official API, flag-gated) |
 | **Deterministic scoring** | FastScore P95 < 10ms — keyword weights, hard-negative suppression, buyer-intent detection |
-| **Exact + near-dup dedup** | SHA-256 fingerprints, concurrent idempotency guarantee |
+| **Exact + near-dup dedup** | SHA-256 fingerprints, concurrent idempotency guarantee; near-dup (simhash) coming in v1.2.0 |
 | **Transactional persistence** | PostgreSQL ON CONFLICT guarantees exactly-once observation + notification intent |
 | **Telegram action UX** | OPEN POST · COPY REPLY · SAVE · NOT RELEVANT · CONTACTED |
 | **Async enrichment** | Never delays first alert; provider abstraction with cost/timeout controls |
@@ -94,8 +110,10 @@ docker compose up -d postgres valkey
 pnpm install
 pnpm db:migrate
 
-# 5. Test (Phase 0 exit)
-pnpm test
+```bash
+# 5. Test
+ pnpm test
+```
 
 # 6. Dev
 pnpm dev
@@ -123,9 +141,7 @@ pnpm dev
 ## 🐳 Docker Compose
 
 ```bash
-docker compose up -d postgres valkey redis
-# Add connector services as you enable them:
-# docker compose up -d threads x bluesky mastodon
+docker compose up -d postgres valkey
 ```
 
 ---
@@ -191,21 +207,34 @@ We use **semantic-release** with automated `CHANGELOG.md` generation.
 
 | Version | Meaning |
 |---------|---------|
-| `v1.0.0` | Phase 0 complete; synthetic connector + scoring + Telegram sandbox |
-| `v1.1.0` | Threads connector enabled |
-| `v1.2.0` | X (Twitter) filtered stream enabled |
+| `v1.0.0` | Initial open-source release; multi-platform connectors; FastScore scoring; transactional idempotency; Telegram sandbox |
+| `v1.1.0` | ATS API connector (Greenhouse, Lever, Ashby) + RSS connector improvements |
+| `v1.2.0` | Scoring feedback loop + near-duplicate detection |
 | `v2.0.0` | Multi-region deployment + SaaS extensions |
 
-First release: `v1.0.0` — "Phase 0 Complete: Synthetic scoring, idempotency, Telegram sandbox."
+Current release: **`v1.0.0`** — "Initial Open-Source Release: Multi-Platform Opportunity Intelligence."
 
 ---
 
 ## 📧 Contact
 
-- **Discord:** [Discord server](https://discord.gg/your-invite)
 - **Twitter/X:** [@job_radar_dev](https://x.com/job_radar_dev)
 - **Email:** hello@job-radar.dev
 - **GitHub:** [@job-radar](https://github.com/job-radar)
+
+---
+## 🔒 Security
+
+Security is a first-class concern in JobRadar:
+
+- **No hardcoded secrets** — all credentials via environment variables
+- **Log redaction** — Pino automatically redacts sensitive values
+- **SSRF controls** — Allowed host lists per connector
+- **Rate limiting** — Per-connector adaptive rate limiting
+- **Input validation** — Zod strict schemas at all boundaries
+- **Android Keystore** — Hardware-backed credential storage
+
+See [SECURITY.md](SECURITY.md) for full security architecture and vulnerability reporting.
 
 ---
 
@@ -231,4 +260,4 @@ Special thanks to our sponsors who make JobRadar possible:
 
 ---
 
-*Built with ❤️ for the freelance developer community. “Turn public job feeds into your private deal flow.”*
+*Built with ❤️ for the freelance developer community. "Turn public job feeds into your private deal flow."*

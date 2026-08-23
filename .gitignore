@@ -37,6 +37,26 @@ apps/android-companion/**/build/
 test-results/
 playwright-report/
 
+# backup/scratch files
+*.bak
+*.orig
+
+# local tools & archives (never commit binaries)
+cloudflared.exe
+ngrok.zip
+*.zip
+!apps/android-companion/**/*.zip
+
+# fb-crawler debug artifacts & runtime session data
+apps/fb-crawler/debug_*
+apps/fb-crawler/data/sessions/
+apps/fb-crawler/.pytest_cache/
+apps/fb-crawler/*.html
+
+# scratch scripts at repo root
+/debug-score.js
+/check-score.ts
+
 # local data
 .data/
 

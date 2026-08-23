@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="100%" stop-color="#131C31"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00D4FF"/>
+      <stop offset="100%" stop-color="#0088FF"/>
+    </linearGradient>
+    <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#FF3D00"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Background Card -->
+  <rect width="512" height="512" rx="128" fill="url(#bg)" stroke="#1E2A47" stroke-width="8"/>
+
+  <!-- Radar Concentric Circles -->
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#1E2A47" stroke-width="4" stroke-dasharray="8 8"/>
+  <circle cx="256" cy="256" r="120" fill="none" stroke="#1E2A47" stroke-width="4"/>
+  <circle cx="256" cy="256" r="60" fill="none" stroke="#1E2A47" stroke-width="4"/>
+
+  <!-- Radar Crosshairs -->
+  <line x1="256" y1="56" x2="256" y2="456" stroke="#1E2A47" stroke-width="4"/>
+  <line x1="56" y1="256" x2="456" y2="256" stroke="#1E2A47" stroke-width="4"/>
+
+  <!-- Radar Sweep Beam (Cyan Glowing Sector) -->
+  <path d="M 256 256 L 383 129 A 180 180 0 0 0 256 76 Z" fill="url(#cyanGrad)" opacity="0.25" filter="url(#glow)"/>
+
+  <!-- Detected Opportunity Target Blips -->
+  <circle cx="340" cy="160" r="14" fill="url(#orangeGrad)" filter="url(#glow)"/>
+  <circle cx="340" cy="160" r="28" fill="none" stroke="#FF6B35" stroke-width="2" opacity="0.6"/>
+
+  <circle cx="160" cy="320" r="10" fill="url(#cyanGrad)"/>
+  <circle cx="200" cy="180" r="8" fill="#00E676"/>
+
+  <!-- Center Pulse Emitter -->
+  <circle cx="256" cy="256" r="16" fill="url(#cyanGrad)" filter="url(#glow)"/>
+  <circle cx="256" cy="256" r="6" fill="#FFFFFF"/>
+</svg>

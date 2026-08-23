@@ -1,0 +1,84 @@
+groups:
+  - name: job-radar-critical
+    rules:
+      - alert: JobRadarDown
+        expr: up{job="job-radar-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "JobRadar server is down"
+          description: "JobRadar server has been down for more than 1 minute"
+
+      - alert: JobRadarHighLatency
+        expr: histogram_quantile(0.95, sum(rate(job_radar_internal_alert_duration_bucket[5m])) by (le)) > 750
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JobRadar P95 latency > 750ms"
+          description: "Internal alert latency P95 has exceeded 750ms for 5 minutes"
+
+      - alert: JobRadarHighErrorRate
+        expr: rate(job_radar_events_ingested_total{status="error"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate in event ingestion"
+          description: "Error rate exceeds 10% for 5 minutes"
+
+      - alert: JobRadarDuplicateSpike
+        expr: rate(job_radar_duplicate_observations_total[5m]) > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Duplicate observation spike"
+          description: "Duplicate observations exceeding 100/min"
+
+  - name: job-radar-connectors
+    rules:
+      - alert: ConnectorDown
+        expr: job_radar_connector_state{state="RUNNING"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Connector {{ $labels.connector }} is not running"
+          description: "Connector has been down for 5 minutes"
+
+      - alert: ConnectorDegraded
+        expr: job_radar_connector_state{state="DEGRADED"} == 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Connector {{ $labels.connector }} is degraded"
+          description: "Connector is in DEGRADED state"
+
+  - name: job-radar-infrastructure
+    rules:
+      - alert: PostgreSQLDown
+        expr: up{job="postgres"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL is down"
+
+      - alert: ValkeyDown
+        expr: up{job="valkey"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Valkey is down"
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk space below 10%"

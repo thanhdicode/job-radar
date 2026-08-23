@@ -1,0 +1,59 @@
+{
+  email ${TLS_EMAIL:-your-email@example.com}
+  auto_https disable_certs
+  log {
+    output file /data/access.log {
+      roll_size 10mb
+      roll_keep 3
+    }
+  }
+}
+
+:80 {
+  redir https://{host}{uri} permanent
+}
+
+{$APP_DOMAIN} {
+  encode zstd gzip
+  
+  header {
+    X-Frame-Options "DENY"
+    X-Content-Type-Options "nosniff"
+    X-XSS-Protection "1; mode=block"
+    Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    -Server
+  }
+  
+  rate_limit {
+    zone static_api {
+      key {path}
+      events 60
+      window 1m
+    }
+  }
+  
+  reverse_proxy server:3000 {
+    health_uri /health
+    health_interval 15s
+    health_timeout 5s
+  }
+  
+  log {
+    output file /data/app.log {
+      roll_size 10mb
+      roll_keep 5
+    }
+  }
+}
+
+{$APP_DOMAIN} {
+  handle_path /metrics/* {
+    respond "Forbidden" 403
+  }
+  
+  handle /health {
+    reverse_proxy server:3000
+  }
+}

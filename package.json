@@ -1,7 +1,6 @@
 {
   "name": "job-radar",
-  "version": "0.0.0",
-  "private": true,
+  "version": "1.0.0",
   "type": "module",
   "description": "Real-time opportunity intelligence engine. Turns public job feeds into actionable Telegram leads. TypeScript / Fastify / PostgreSQL / Valkey.",
   "repository": {
@@ -45,9 +44,6 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
-    "@vercel/connect": "0.4.3",
-    "ai": "^7.0.58",
-    "eve": "^0.39.0",
     "zod": "4.4.3"
   }
 }

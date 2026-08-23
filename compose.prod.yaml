@@ -1,0 +1,221 @@
+name: job-radar-prod
+
+services:
+  # === Reverse Proxy + Free TLS (Let's Encrypt) ===
+  caddy:
+    image: caddy:2-alpine
+    container_name: job-radar-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      - APP_DOMAIN=${APP_DOMAIN:-localhost}
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    networks:
+      - frontend
+
+  # === PostgreSQL ===
+  postgres:
+    image: postgres:18-alpine
+    container_name: job-radar-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jobradar}
+      POSTGRES_USER: ${POSTGRES_USER:-jobradar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./infra/backup:/backup
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobradar} -d ${POSTGRES_DB:-jobradar}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    networks:
+      - backend
+
+  # === Valkey (Redis) ===
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: job-radar-valkey
+    command: >
+      valkey-server
+      --appendonly yes
+      --requirepass ${VALKEY_PASSWORD:?VALKEY_PASSWORD required}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "${VALKEY_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - backend
+
+  # === Main Server ===
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+      target: production
+    container_name: job-radar-server
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-jobradar}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-jobradar}
+      VALKEY_URL: redis://:${VALKEY_PASSWORD}@valkey:6379/0
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET required}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN required}
+      TELEGRAM_ALERT_CHAT_ID: ${TELEGRAM_ALERT_CHAT_ID:?TELEGRAM_ALERT_CHAT_ID required}
+      TELEGRAM_OWNER_USER_ID: ${TELEGRAM_OWNER_USER_ID:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      THREADS_ENABLED: ${THREADS_ENABLED:-false}
+      THREADS_ACCESS_TOKEN: ${THREADS_ACCESS_TOKEN:-}
+      BLUESKY_ENABLED: ${BLUESKY_ENABLED:-false}
+      MASTODON_ENABLED: ${MASTODON_ENABLED:-false}
+      DISCORD_ENABLED: ${DISCORD_ENABLED:-false}
+      FB_BROWSER_ENABLED: ${FB_BROWSER_ENABLED:-false}
+      FB_BROWSER_CRAWLER_BASE_URL: ${FB_BROWSER_CRAWLER_BASE_URL:-}
+      METRICS_ENABLED: "true"
+      METRICS_PORT: 9464
+      RAW_PAYLOAD_RETENTION_DAYS: ${RAW_PAYLOAD_RETENTION_DAYS:-7}
+      OPPORTUNITY_RETENTION_DAYS: ${OPPORTUNITY_RETENTION_DAYS:-180}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./apps/server/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - frontend
+      - backend
+
+  # === Prometheus ===
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: job-radar-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom_data:/prometheus
+    restart: unless-stopped
+    networks:
+      - backend
+      - monitoring
+
+  # === Grafana ===
+  grafana:
+    image: grafana/grafana:latest
+    container_name: job-radar-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # === AlertManager ===
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: job-radar-alertmanager
+    command:
+      - --config.file=/etc/alertmanager/config.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./infra/alertmanager/config.yml:/etc/alertmanager/config.yml:ro
+      - alertmanager_data:/alertmanager
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # === Backup sidecar ===
+  backup:
+    image: offen/docker-volume-backup:latest
+    container_name: job-radar-backup
+    environment:
+      BACKUP_CRON_EXPRESSION: "0 2 * * *"
+      BACKUP_RETENTION_DAYS: "30"
+      BACKUP_FILENAME: backup-%Y-%m-%dT%H-%M-%S.tar.gz
+      BACKUP_ARCHIVE: "/archive"
+      BACKUP_STOP_CONTAINER_BEFORE_BACKUP: "job-radar-postgres"
+      BACKUP_STOP_DURING_BACKUP_TIMEOUT: "30s"
+      AWS_S3_BUCKET_NAME: ${S3_BUCKET:-}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-}
+      AWS_ENDPOINT: ${S3_ENDPOINT:-}
+    volumes:
+      - pg_data:/backup/pg_data:ro
+      - valkey_data:/backup/valkey_data:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+    networks:
+      - backend
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: false
+  monitoring:
+    driver: bridge
+
+volumes:
+  pg_data:
+    driver: local
+  valkey_data:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local
+  prom_data:
+    driver: local
+  grafana_data:
+    driver: local
+  alertmanager_data:
+    driver: local
