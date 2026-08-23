@@ -59,25 +59,25 @@ export default function SettingsPage() {
 function SettingsContent() {
   return (
     <Shell title="Settings" subtitle="Control-plane configuration (display only)">
-      <div className="grid grid-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {GROUPS.map((group) => (
-          <div key={group.title} className="card">
-            <div className="card-title">{group.title}</div>
-            <dl className="kv">
+          <div key={group.title} className="bg-bg-surface rounded-card border border-border p-5">
+            <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">{group.title}</h3>
+            <div className="space-y-4">
               {group.items.map((item) => (
-                <div key={item.label} style={{ display: 'contents' }}>
-                  <dt>{item.label}</dt>
-                  <dd>
-                    <div>{item.value}</div>
-                    {item.hint ? <div className="faint" style={{ fontSize: 11.5 }}>{item.hint}</div> : null}
-                  </dd>
+                <div key={item.label}>
+                  <dt className="text-[11px] font-mono text-fg-muted uppercase tracking-wider">{item.label}</dt>
+                  <dd className="text-sm text-fg-primary mt-0.5">{item.value}</dd>
+                  {item.hint && (
+                    <p className="text-[11px] text-fg-muted mt-0.5">{item.hint}</p>
+                  )}
                 </div>
               ))}
-            </dl>
+            </div>
           </div>
         ))}
       </div>
-      <p className="faint" style={{ marginTop: 12, fontSize: 12 }}>
+      <p className="text-fg-muted mt-4 text-xs">
         Settings are read-only in the dashboard. Changes are managed via server configuration and environment variables.
       </p>
     </Shell>

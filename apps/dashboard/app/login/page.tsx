@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { Loader2, Radar } from 'lucide-react';
 
 export default function LoginPage() {
   const { state, login } = useAuth();
@@ -37,26 +38,34 @@ export default function LoginPage() {
 
   if (state === 'loading') {
     return (
-      <div className="center-screen">
-        <div className="row">
-          <span className="spinner" aria-hidden />
-          <span className="muted">Loading…</span>
+      <div className="min-h-screen bg-bg-base flex items-center justify-center">
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-4 h-4 animate-spin text-accent" />
+          <span className="text-xs text-fg-muted font-mono">Loading…</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="center-screen">
-      <div className="card login-card">
-        <div className="sidebar-brand" style={{ marginBottom: 18 }}>
-          <span className="logo" aria-hidden>JR</span>
-          <span>Job Radar — Control Plane</span>
+    <div className="min-h-screen bg-bg-base flex items-center justify-center p-4">
+      <div className="bg-bg-surface border border-border rounded-card p-8 w-full max-w-sm shadow-glow-accent">
+        {/* Brand */}
+        <div className="flex items-center gap-3 mb-8">
+          <div className="w-8 h-8 rounded-ui bg-accent text-accent-foreground flex items-center justify-center shadow-glow-accent">
+            <Radar className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-sm font-semibold text-fg-primary">JobRadar</div>
+            <div className="text-[10px] font-mono text-fg-muted uppercase">Control Plane</div>
+          </div>
         </div>
 
-        <form className="form" onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="email">Email</label>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="block text-[11px] font-mono text-fg-muted uppercase tracking-wider mb-1.5">
+              Email
+            </label>
             <input
               id="email"
               type="email"
@@ -66,11 +75,14 @@ export default function LoginPage() {
               disabled={submitting}
               required
               autoFocus
+              className="w-full bg-bg-base border border-border rounded-ui px-3 py-2 text-sm text-fg-primary placeholder-fg-faint focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition-colors font-mono"
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="password">Password</label>
+          <div>
+            <label htmlFor="password" className="block text-[11px] font-mono text-fg-muted uppercase tracking-wider mb-1.5">
+              Password
+            </label>
             <input
               id="password"
               type="password"
@@ -79,16 +91,25 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
               required
+              className="w-full bg-bg-base border border-border rounded-ui px-3 py-2 text-sm text-fg-primary placeholder-fg-faint focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition-colors font-mono"
             />
           </div>
 
-          {error ? <div className="alert-error">{error}</div> : null}
+          {error && (
+            <div className="flex items-center gap-2 p-3 rounded-ui bg-status-error/10 border border-status-error/20 text-status-error text-xs font-mono">
+              <span>{error}</span>
+            </div>
+          )}
 
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full h-9 bg-accent text-accent-foreground font-medium text-sm rounded-ui hover:bg-accent-hover active:scale-[0.98] transition-all duration-150 disabled:opacity-70 disabled:pointer-events-none"
+          >
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>
 
-          <p className="faint" style={{ fontSize: 12, marginTop: 6 }}>
+          <p className="text-[11px] text-fg-muted text-center">
             Access is restricted. No open registration.
           </p>
         </form>

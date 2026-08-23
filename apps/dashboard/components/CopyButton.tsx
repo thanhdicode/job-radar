@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Button } from './ui/Button';
 
 interface CopyButtonProps {
   text: string;
@@ -36,13 +37,8 @@ export function CopyButton({ text, label = 'Copy' }: CopyButtonProps) {
   };
 
   return (
-    <button
-      type="button"
-      className="btn btn-sm"
-      onClick={handleCopy}
-      aria-label={`Copy ${label}`}
-    >
+    <Button variant="secondary" size="sm" onClick={handleCopy} aria-label={`Copy ${label}`}>
       {copied ? 'Copied ✓' : 'Copy'}
-    </button>
+    </Button>
   );
 }

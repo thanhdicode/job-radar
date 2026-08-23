@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { Loader2 } from 'lucide-react';
 
 interface AuthGuardProps {
   children: ReactNode;
@@ -26,10 +27,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   if (state === 'loading' || state === 'unauthenticated') {
     return (
-      <div className="center-screen">
-        <div className="row">
-          <span className="spinner" aria-hidden />
-          <span className="muted">Authenticating…</span>
+      <div className="min-h-screen bg-bg-base flex items-center justify-center">
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-4 h-4 animate-spin text-accent" />
+          <span className="text-xs text-fg-muted font-mono">Authenticating…</span>
         </div>
       </div>
     );

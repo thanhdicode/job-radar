@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGuard } from '@/components/AuthGuard';
 import { Shell } from '@/components/Shell';
-import { PageState } from '@/components/StateViews';
+import { PageState, EmptyState } from '@/components/StateViews';
 import { RelativeTime } from '@/components/RelativeTime';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { api, ApiRequestError } from '@/lib/api';
 import { formatNumber } from '@/lib/format';
 import type { DevicesResponse } from '@/lib/types';
+import { Smartphone } from 'lucide-react';
 
 export default function DevicesPage() {
   return (
@@ -42,9 +45,6 @@ function DevicesContent() {
 
   const devices = data?.devices ?? [];
 
-  // Pair/revoke are placeholder handlers: the control-plane dashboard only
-  // surfaces these actions; the actual bridge operations are performed by the
-  // server/Android companion. No device credentials are handled in the browser.
   const handlePair = () => {
     setActionMsg('Pairing requests are handled by the Android companion app. Scan the QR from the device.');
   };
@@ -54,84 +54,91 @@ function DevicesContent() {
 
   return (
     <Shell title="Devices" subtitle="Android bridge devices (pair / revoke)">
-      <div style={{ marginBottom: 12 }}>
-        <button type="button" className="btn btn-primary btn-sm" onClick={handlePair}>
+      <div className="flex items-center gap-3 mb-4">
+        <Button variant="primary" size="sm" icon={<Smartphone className="w-3 h-3" />} onClick={handlePair}>
           + Pair new device
-        </button>
-        {actionMsg ? (
-          <span className="muted" style={{ marginLeft: 12, fontSize: 12.5 }}>
-            {actionMsg}
-          </span>
-        ) : null}
+        </Button>
+        {actionMsg && (
+          <span className="text-fg-muted text-xs">{actionMsg}</span>
+        )}
       </div>
 
       <PageState loading={loading} error={error} empty={!loading && devices.length === 0}>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Device</th>
-                <th>Model</th>
-                <th>Android</th>
-                <th>App</th>
-                <th>Capability</th>
-                <th>Enabled</th>
-                <th>Last seen</th>
-                <th>Last event</th>
-                <th className="right">Notifications</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {devices.map((d) => {
-                const revoked = d.revoked_at !== null;
-                return (
-                  <tr key={d.id}>
-                    <td>
-                      <div className="mono">{d.device_name ?? d.id}</div>
-                      {d.credential_prefix ? (
-                        <div className="faint mono" style={{ fontSize: 11 }}>
-                          {d.credential_prefix}••••
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="muted">{d.device_model ?? '—'}</td>
-                    <td className="mono">{d.android_version ?? '—'}</td>
-                    <td className="mono">{d.app_version ?? '—'}</td>
-                    <td>
-                      <span className="badge badge-neutral">{d.capability_level ?? '—'}</span>
-                    </td>
-                    <td>
-                      {revoked ? (
-                        <span className="badge badge-danger">revoked</span>
-                      ) : d.enabled ? (
-                        <span className="badge badge-ok">enabled</span>
-                      ) : (
-                        <span className="badge badge-neutral">disabled</span>
-                      )}
-                    </td>
-                    <td><RelativeTime value={d.last_seen_at} tick={false} /></td>
-                    <td><RelativeTime value={d.last_event_at} tick={false} /></td>
-                    <td className="right mono">{formatNumber(d.notification_count)}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-danger"
-                        disabled={revoked}
-                        onClick={() => handleRevoke(d.id)}
-                      >
-                        Revoke
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="faint" style={{ marginTop: 12, fontSize: 12 }}>
-          Only credential prefixes are shown. Full credentials never reach the dashboard.
-        </p>
+        {devices.length === 0 ? (
+          <EmptyState message="No devices paired yet." />
+        ) : (
+          <>
+            <div className="bg-bg-surface rounded-card border border-border overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-bg-surface/95 backdrop-blur-sm border-b border-border text-fg-muted font-mono uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-4">Device</th>
+                      <th className="py-2.5 px-4">Model</th>
+                      <th className="py-2.5 px-4">Android</th>
+                      <th className="py-2.5 px-4">App</th>
+                      <th className="py-2.5 px-4">Capability</th>
+                      <th className="py-2.5 px-4">Enabled</th>
+                      <th className="py-2.5 px-4">Last seen</th>
+                      <th className="py-2.5 px-4">Last event</th>
+                      <th className="py-2.5 px-4 text-right">Notifications</th>
+                      <th className="py-2.5 px-4">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50 font-sans">
+                    {devices.map((d) => {
+                      const revoked = d.revoked_at !== null;
+                      return (
+                        <tr key={d.id} className="hover:bg-bg-elevated/50 transition-colors duration-100">
+                          <td className="py-3 px-4">
+                            <div className="font-mono text-fg-primary">{d.device_name ?? d.id}</div>
+                            {d.credential_prefix && (
+                              <div className="text-fg-faint font-mono text-[11px]">
+                                {d.credential_prefix}••••
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-fg-muted">{d.device_model ?? '—'}</td>
+                          <td className="py-3 px-4 font-mono text-fg-secondary">{d.android_version ?? '—'}</td>
+                          <td className="py-3 px-4 font-mono text-fg-secondary">{d.app_version ?? '—'}</td>
+                          <td className="py-3 px-4">
+                            <Badge variant="neutral">{d.capability_level ?? '—'}</Badge>
+                          </td>
+                          <td className="py-3 px-4">
+                            {revoked ? (
+                              <Badge variant="error">revoked</Badge>
+                            ) : d.enabled ? (
+                              <Badge variant="success">enabled</Badge>
+                            ) : (
+                              <Badge variant="neutral">disabled</Badge>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-fg-muted font-mono text-[11px]">
+                            <RelativeTime value={d.last_seen_at} tick={false} />
+                          </td>
+                          <td className="py-3 px-4 text-fg-muted font-mono text-[11px]">
+                            <RelativeTime value={d.last_event_at} tick={false} />
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-fg-primary tabular-nums">
+                            {formatNumber(d.notification_count)}
+                          </td>
+                          <td className="py-3 px-4">
+                            <Button variant="danger" size="sm" disabled={revoked} onClick={() => handleRevoke(d.id)}>
+                              Revoke
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <p className="text-fg-muted mt-3 text-xs">
+              Only credential prefixes are shown. Full credentials never reach the dashboard.
+            </p>
+          </>
+        )}
       </PageState>
     </Shell>
   );

@@ -5,11 +5,21 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { AuthGuard } from '@/components/AuthGuard';
 import { Shell } from '@/components/Shell';
-import { PageState } from '@/components/StateViews';
+import { PageState, EmptyState } from '@/components/StateViews';
 import { RelativeTime } from '@/components/RelativeTime';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { api, ApiRequestError } from '@/lib/api';
-import { bandClass, escapeHtml, formatNumber } from '@/lib/format';
+import { escapeHtml, formatNumber } from '@/lib/format';
 import type { LeadDetailResponse } from '@/lib/types';
+import { ArrowLeft } from 'lucide-react';
+
+const BAND_VARIANT: Record<string, 'critical' | 'hot' | 'review' | 'store'> = {
+  CRITICAL: 'critical',
+  HOT: 'hot',
+  REVIEW: 'review',
+  STORE_ONLY: 'store',
+};
 
 export default function LeadDetailPage() {
   return (
@@ -54,164 +64,170 @@ function LeadDetailContent() {
 
   return (
     <Shell title="Lead Detail" subtitle={id}>
-      <div style={{ marginBottom: 12 }}>
-        <Link href="/leads" className="btn btn-sm">
-          ← Back to leads
+      <div className="mb-4">
+        <Link href="/leads" className="inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-accent transition-colors font-mono">
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to leads
         </Link>
       </div>
 
       <PageState loading={loading} error={error} empty={!loading && !opp}>
         {opp ? (
           <>
-            <div className="card" style={{ marginBottom: 16 }}>
-              <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-                <span className={`badge ${bandClass(opp.current_band)}`}>
+            <div className="bg-bg-surface rounded-card border border-border p-6 mb-5">
+              <div className="flex items-center gap-2 mb-4 flex-wrap">
+                <Badge variant={BAND_VARIANT[opp.current_band] ?? 'neutral'}>
                   {opp.current_band}
-                </span>
-                <span className="badge badge-neutral">{opp.status}</span>
-                {opp.saved ? <span className="badge badge-ok">Saved</span> : null}
-                <span className="spacer" />
-                <span className="muted">
-                  Fast score: <span className="mono">{formatNumber(opp.current_fast_score)}</span>
+                </Badge>
+                <Badge variant="neutral">{opp.status}</Badge>
+                {opp.saved && <Badge variant="success">Saved</Badge>}
+                <span className="ml-auto text-fg-muted text-xs">
+                  Fast score: <span className="font-mono text-fg-primary tabular-nums">{formatNumber(opp.current_fast_score)}</span>
                 </span>
               </div>
 
-              {opp.title ? <h3>{opp.title}</h3> : null}
+              {opp.title && <h3 className="text-sm font-semibold text-fg-primary mb-3">{opp.title}</h3>}
 
               {opp.canonical_text ? (
-                <p className="break" style={{ whiteSpace: 'pre-wrap', marginTop: 8 }}>
+                <p className="text-fg-secondary text-sm whitespace-pre-wrap leading-relaxed">
                   {opp.canonical_text}
                 </p>
               ) : (
-                <p className="faint">No canonical text available.</p>
+                <p className="text-fg-muted text-sm">No canonical text available.</p>
               )}
 
-              <dl className="kv" style={{ marginTop: 16 }}>
-                <dt>ID</dt>
-                <dd className="mono">{opp.id}</dd>
-                <dt>First published</dt>
-                <dd><RelativeTime value={opp.first_published_at} /></dd>
-                <dt>First detected</dt>
-                <dd><RelativeTime value={opp.first_detected_at} /></dd>
-                <dt>Alerted at</dt>
-                <dd>
-                  {opp.alerted_at ? <RelativeTime value={opp.alerted_at} /> : <span className="faint">Not alerted</span>}
-                </dd>
-                <dt>Created</dt>
-                <dd><RelativeTime value={opp.created_at} /></dd>
-              </dl>
+              <div className="mt-5 pt-4 border-t border-border grid grid-cols-2 gap-4 text-xs">
+                <div>
+                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">ID</span>
+                  <span className="font-mono text-fg-secondary">{opp.id}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">First published</span>
+                  <span className="font-mono text-fg-secondary"><RelativeTime value={opp.first_published_at} /></span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">First detected</span>
+                  <span className="font-mono text-fg-secondary"><RelativeTime value={opp.first_detected_at} /></span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">Alerted at</span>
+                  <span className="font-mono text-fg-secondary">
+                    {opp.alerted_at ? <RelativeTime value={opp.alerted_at} /> : <span className="text-fg-faint">Not alerted</span>}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-2">
-              <div className="card">
-                <div className="card-title">Observations ({data?.observations.length ?? 0})</div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {/* Observations */}
+              <div className="bg-bg-surface rounded-card border border-border p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">
+                  Observations ({data?.observations.length ?? 0})
+                </h3>
                 {data?.observations.length ? (
-                  <div className="col">
+                  <div className="space-y-3">
                     {data.observations.map((obs) => (
-                      <div key={obs.id} className="card" style={{ background: 'var(--bg)', padding: 12 }}>
-                        <div className="row" style={{ marginBottom: 6, flexWrap: 'wrap' }}>
-                          <span className="badge badge-neutral">{obs.connector_type}</span>
-                          {obs.author_handle ? (
-                            <span className="mono muted">@{obs.author_handle}</span>
-                          ) : null}
-                          <span className="spacer" />
-                          <span className="faint" style={{ fontSize: 11.5 }}>
+                      <div key={obs.id} className="bg-bg-base rounded-ui p-3 border border-border">
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <Badge variant="neutral">{obs.connector_type}</Badge>
+                          {obs.author_handle && (
+                            <span className="font-mono text-fg-muted text-[11px]">@{obs.author_handle}</span>
+                          )}
+                          <span className="ml-auto text-fg-faint text-[11px]">
                             <RelativeTime value={obs.connector_received_at} tick={false} />
                           </span>
                         </div>
-                        {obs.source_url ? (
-                          <div style={{ marginBottom: 6 }}>
-                            <a href={obs.source_url} target="_blank" rel="noopener noreferrer nofollow">
+                        {obs.source_url && (
+                          <div className="mb-2">
+                            <a href={obs.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-accent text-[11px] hover:underline">
                               source ↗
                             </a>
                           </div>
-                        ) : null}
+                        )}
                         {obs.canonical_text ? (
-                          <p
-                            className="break"
-                            style={{ whiteSpace: 'pre-wrap', margin: 0 }}
-                            // Text is untrusted social content; render as plain text, never raw HTML.
-                            dangerouslySetInnerHTML={{ __html: escapeHtml(obs.canonical_text) }}
-                          />
+                          <p className="text-fg-secondary text-xs whitespace-pre-wrap leading-relaxed">
+                            {obs.canonical_text}
+                          </p>
                         ) : (
-                          <span className="faint">No text captured.</span>
+                          <span className="text-fg-faint text-xs">No text captured.</span>
                         )}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <span className="faint">No observations recorded.</span>
+                  <span className="text-fg-muted text-xs">No observations recorded.</span>
                 )}
               </div>
 
-              <div className="col">
-                <div className="card">
-                  <div className="card-title">Scores ({data?.scores.length ?? 0})</div>
+              {/* Scores + Notifications */}
+              <div className="space-y-5">
+                <div className="bg-bg-surface rounded-card border border-border p-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">
+                    Scores ({data?.scores.length ?? 0})
+                  </h3>
                   {data?.scores.length ? (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Band</th>
-                          <th className="right">Score</th>
-                          <th>When</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.scores.map((s) => (
-                          <tr key={s.id}>
-                            <td>
-                              {s.band ? (
-                                <span className={`badge ${bandClass(s.band)}`}>{s.band}</span>
-                              ) : (
-                                <span className="faint">—</span>
-                              )}
-                            </td>
-                            <td className="right mono">{formatNumber(s.fast_score)}</td>
-                            <td><RelativeTime value={s.created_at} tick={false} /></td>
+                    <div className="overflow-hidden rounded-ui border border-border">
+                      <table className="w-full text-xs">
+                        <thead className="bg-bg-elevated/50 text-fg-muted font-mono uppercase tracking-wider text-[10px]">
+                          <tr>
+                            <th className="py-2 px-3 text-left">Band</th>
+                            <th className="py-2 px-3 text-right">Score</th>
+                            <th className="py-2 px-3 text-left">When</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {data.scores.map((s) => (
+                            <tr key={s.id} className="hover:bg-bg-elevated/30 transition-colors">
+                              <td className="py-2 px-3">
+                                {s.band ? (
+                                  <Badge variant={BAND_VARIANT[s.band] ?? 'neutral'}>{s.band}</Badge>
+                                ) : (
+                                  <span className="text-fg-faint">—</span>
+                                )}
+                              </td>
+                              <td className="py-2 px-3 text-right font-mono text-fg-primary tabular-nums">{formatNumber(s.fast_score)}</td>
+                              <td className="py-2 px-3 text-fg-muted font-mono"><RelativeTime value={s.created_at} tick={false} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   ) : (
-                    <span className="faint">No scores recorded.</span>
+                    <span className="text-fg-muted text-xs">No scores recorded.</span>
                   )}
                 </div>
 
-                <div className="card">
-                  <div className="card-title">Notifications ({data?.notifications.length ?? 0})</div>
+                <div className="bg-bg-surface rounded-card border border-border p-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">
+                    Notifications ({data?.notifications.length ?? 0})
+                  </h3>
                   {data?.notifications.length ? (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Channel</th>
-                          <th>Status</th>
-                          <th>When</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.notifications.map((n) => (
-                          <tr key={n.id}>
-                            <td className="mono">{n.channel ?? '—'}</td>
-                            <td>
-                              <span
-                                className={`badge ${
-                                  n.status === 'SENT'
-                                    ? 'badge-ok'
-                                    : n.status === 'FAILED'
-                                      ? 'badge-danger'
-                                      : 'badge-neutral'
-                                }`}
-                              >
-                                {n.status ?? '—'}
-                              </span>
-                            </td>
-                            <td><RelativeTime value={n.sent_at ?? n.created_at} tick={false} /></td>
+                    <div className="overflow-hidden rounded-ui border border-border">
+                      <table className="w-full text-xs">
+                        <thead className="bg-bg-elevated/50 text-fg-muted font-mono uppercase tracking-wider text-[10px]">
+                          <tr>
+                            <th className="py-2 px-3 text-left">Channel</th>
+                            <th className="py-2 px-3 text-left">Status</th>
+                            <th className="py-2 px-3 text-left">When</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-border/50">
+                          {data.notifications.map((n) => (
+                            <tr key={n.id} className="hover:bg-bg-elevated/30 transition-colors">
+                              <td className="py-2 px-3 font-mono text-fg-secondary">{n.channel ?? '—'}</td>
+                              <td className="py-2 px-3">
+                                <Badge variant={n.status === 'SENT' ? 'success' : n.status === 'FAILED' ? 'error' : 'neutral'}>
+                                  {n.status ?? '—'}
+                                </Badge>
+                              </td>
+                              <td className="py-2 px-3 text-fg-muted font-mono"><RelativeTime value={n.sent_at ?? n.created_at} tick={false} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   ) : (
-                    <span className="faint">No notifications sent.</span>
+                    <span className="text-fg-muted text-xs">No notifications sent.</span>
                   )}
                 </div>
               </div>

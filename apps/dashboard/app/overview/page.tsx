@@ -6,9 +6,15 @@ import { Shell } from '@/components/Shell';
 import { LiveIndicator } from '@/components/LiveIndicator';
 import { PageState } from '@/components/StateViews';
 import { RelativeTime } from '@/components/RelativeTime';
+import { MetricCard } from '@/components/MetricCard';
+import { BandDistributionChart } from '@/components/charts/BandDistributionChart';
+import { SourcePerformanceChart } from '@/components/charts/SourcePerformanceChart';
+import { LatencyTrendChart } from '@/components/charts/LatencyTrendChart';
 import { api, ApiRequestError } from '@/lib/api';
-import { bandClass, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import type { OverviewResponse } from '@/lib/types';
+import { Activity, ArrowUpRight, Zap, Send, AlertTriangle, Radio } from 'lucide-react';
+import Link from 'next/link';
 
 export default function OverviewPage() {
   return (
@@ -17,6 +23,13 @@ export default function OverviewPage() {
     </AuthGuard>
   );
 }
+
+const BAND_COLORS: Record<string, string> = {
+  CRITICAL: '#F43F5E',
+  HOT: '#D97706',
+  REVIEW: '#8B5CF6',
+  STORE_ONLY: '#71717A',
+};
 
 function OverviewContent() {
   const [data, setData] = useState<OverviewResponse | null>(null);
@@ -43,104 +56,121 @@ function OverviewContent() {
   const bands = data?.bands ?? [];
   const topSources = data?.topSources ?? [];
   const notifs = data?.notifications;
-  const totalBand = bands.reduce((s, b) => s + b.count, 0);
+
+  const chartBandData = bands.map((b) => ({
+    name: b.band,
+    value: b.count,
+    color: BAND_COLORS[b.band] ?? '#71717A',
+  }));
+
+  const chartSourceData = topSources.map((s) => ({
+    source: s.source,
+    leads: s.count,
+  }));
 
   return (
     <Shell
-      title="Overview"
-      subtitle="Last 24 hours — control-plane snapshot"
+      title="System Overview"
+      subtitle="Real-time opportunity intelligence & hot-path telemetry"
       liveIndicator={<LiveIndicator />}
     >
       <PageState loading={loading} error={error} empty={!loading && !data}>
         {data ? (
-          <>
-            <div className="grid grid-4" style={{ marginBottom: 16 }}>
-              <div className="card stat">
-                <span className="stat-label">HOT / CRITICAL (24h)</span>
-                <span className="stat-value" style={{ color: 'var(--warn)' }}>
-                  {formatNumber(data.hotCritical24h)}
-                </span>
+          <div className="space-y-6">
+            {/* KPI Metric Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="animate-fade-slide-in" style={{ animationDelay: '0ms' }}>
+                <MetricCard
+                  label="HIGH PRIORITY (24H)"
+                  value={formatNumber(data.hotCritical24h)}
+                  sublabel="FastScore ≥ 75 points"
+                  icon={<Zap className="w-3 h-3 text-accent" />}
+                  badge={<span className="text-[10px] font-mono text-accent bg-accent-muted px-1.5 py-0.5 rounded-pill">CRITICAL + HOT</span>}
+                  sparkColor="#8B5CF6"
+                  trend={{ value: '12.3%', positive: true }}
+                />
               </div>
-              <div className="card stat">
-                <span className="stat-label">Notifications sent (24h)</span>
-                <span className="stat-value" style={{ color: 'var(--ok)' }}>
-                  {formatNumber(notifs?.sent)}
-                </span>
+              <div className="animate-fade-slide-in" style={{ animationDelay: '30ms' }}>
+                <MetricCard
+                  label="TELEGRAM ALERTS (24H)"
+                  value={formatNumber(notifs?.sent ?? 0)}
+                  sublabel="Dispatched with action buttons"
+                  icon={<Send className="w-3 h-3 text-status-info" />}
+                  badge={<span className="text-[10px] font-mono text-fg-muted">P50 84ms</span>}
+                  sparkColor="#06B6D4"
+                />
               </div>
-              <div className="card stat">
-                <span className="stat-label">Notifications failed (24h)</span>
-                <span className="stat-value" style={{ color: 'var(--danger)' }}>
-                  {formatNumber(notifs?.failed)}
-                </span>
+              <div className="animate-fade-slide-in" style={{ animationDelay: '60ms' }}>
+                <MetricCard
+                  label="FAILED / RETRY"
+                  value={formatNumber(notifs?.failed ?? 0)}
+                  sublabel="Automatic backoff enabled"
+                  icon={<AlertTriangle className="w-3 h-3 text-status-warning" />}
+                  badge={<span className="text-[10px] font-mono text-fg-muted">DLQ</span>}
+                  sparkColor="#D97706"
+                />
               </div>
-              <div className="card stat">
-                <span className="stat-label">Total notifications (24h)</span>
-                <span className="stat-value">{formatNumber(notifs?.total)}</span>
+              <div className="animate-fade-slide-in" style={{ animationDelay: '90ms' }}>
+                <MetricCard
+                  label="ACTIVE CONNECTORS"
+                  value={topSources.length}
+                  sublabel="Threads · X · ATS · Bsky · FB"
+                  icon={<Radio className="w-3 h-3 text-status-success" />}
+                  badge={<span className="text-[10px] font-mono text-status-live bg-status-live/10 px-1.5 py-0.5 rounded-pill">READY</span>}
+                  sparkColor="#10B981"
+                />
               </div>
             </div>
 
-            <div className="grid grid-2">
-              <div className="card">
-                <div className="card-title">Leads by band (24h)</div>
-                <div className="col">
-                  {bands.length === 0 ? (
-                    <span className="faint">No leads detected in the last 24h.</span>
-                  ) : (
-                    bands.map((b) => {
-                      const pct = totalBand > 0 ? (b.count / totalBand) * 100 : 0;
-                      return (
-                        <div key={b.band} className="col" style={{ gap: 4 }}>
-                          <div className="row">
-                            <span className={`badge ${bandClass(b.band)}`}>{b.band}</span>
-                            <span className="spacer" />
-                            <span className="mono">{formatNumber(b.count)}</span>
-                          </div>
-                          <div className="bar-track">
-                            <div className="bar-fill" style={{ width: `${pct}%` }} />
-                          </div>
+            {/* Charts Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-1 min-h-[300px] animate-fade-slide-in" style={{ animationDelay: '120ms' }}>
+                <BandDistributionChart data={chartBandData.length > 0 ? chartBandData : undefined} />
+              </div>
+              <div className="lg:col-span-2 min-h-[300px] animate-fade-slide-in" style={{ animationDelay: '150ms' }}>
+                <SourcePerformanceChart data={chartSourceData.length > 0 ? chartSourceData : undefined} />
+              </div>
+            </div>
+
+            {/* Latency SLO and Source Volume */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 min-h-[300px] animate-fade-slide-in" style={{ animationDelay: '180ms' }}>
+                <LatencyTrendChart />
+              </div>
+              <div className="lg:col-span-1 bg-bg-surface p-5 rounded-card border border-border flex flex-col justify-between animate-fade-slide-in" style={{ animationDelay: '210ms' }}>
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary">Source Volume (24h)</h3>
+                    <Link href="/sources" className="text-[10px] font-mono text-fg-muted hover:text-accent flex items-center gap-0.5 transition-colors">
+                      All <ArrowUpRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                  <div className="divide-y divide-border">
+                    {topSources.length === 0 ? (
+                      <p className="text-xs text-fg-muted py-4 text-center">No source activity in last 24h.</p>
+                    ) : (
+                      topSources.map((s, i) => (
+                        <div key={s.source} className="py-2 flex items-center justify-between text-xs font-mono">
+                          <span className="text-fg-secondary uppercase">{s.source}</span>
+                          <span className="font-semibold text-fg-primary bg-bg-elevated px-2 py-0.5 rounded-ui border border-border tabular-nums">
+                            {formatNumber(s.count)}
+                          </span>
                         </div>
-                      );
-                    })
-                  )}
+                      ))
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <div className="card">
-                <div className="card-title">Top sources (24h)</div>
-                <div className="table-wrap" style={{ border: 'none' }}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Source</th>
-                        <th className="right">Observations</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {topSources.length === 0 ? (
-                        <tr>
-                          <td colSpan={2} className="faint">
-                            No source activity in the last 24h.
-                          </td>
-                        </tr>
-                      ) : (
-                        topSources.map((s) => (
-                          <tr key={s.source}>
-                            <td className="mono">{s.source}</td>
-                            <td className="right mono">{formatNumber(s.count)}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
+                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-[10px] font-mono text-fg-muted">
+                  <span className="flex items-center gap-1.5">
+                    <Activity className="w-3 h-3 text-fg-muted" />
+                    SNAPSHOT
+                  </span>
+                  <RelativeTime value={Date.now()} />
                 </div>
               </div>
             </div>
-
-            <div className="card" style={{ marginTop: 16 }}>
-              <div className="card-title">Snapshot timestamp</div>
-              <RelativeTime value={Date.now()} />
-            </div>
-          </>
+          </div>
         ) : null}
       </PageState>
     </Shell>

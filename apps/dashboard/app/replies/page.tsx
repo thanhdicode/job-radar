@@ -55,17 +55,16 @@ function RepliesContent() {
   const en = TEMPLATES.filter((t) => t.lang === 'en');
 
   const renderGroup = (title: string, items: readonly ReplyTemplate[]) => (
-    <div className="card">
-      <div className="card-title">{title}</div>
-      <div className="col">
+    <div className="bg-bg-surface rounded-card border border-border p-5">
+      <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">{title}</h3>
+      <div className="space-y-3">
         {items.map((t) => (
-          <div key={t.id} className="card" style={{ background: 'var(--bg)', padding: 12 }}>
-            <div className="row" style={{ marginBottom: 8 }}>
-              <strong>{t.label}</strong>
-              <span className="spacer" />
+          <div key={t.id} className="bg-bg-base rounded-ui p-4 border border-border">
+            <div className="flex items-center justify-between mb-3">
+              <strong className="text-fg-primary text-xs">{t.label}</strong>
               <CopyButton text={t.body} label={t.label} />
             </div>
-            <pre className="code">{t.body}</pre>
+            <pre className="text-xs text-fg-secondary whitespace-pre-wrap font-sans leading-relaxed">{t.body}</pre>
           </div>
         ))}
       </div>
@@ -74,11 +73,11 @@ function RepliesContent() {
 
   return (
     <Shell title="Replies" subtitle="Vietnamese / English reply templates with copy-to-clipboard">
-      <div className="grid grid-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {renderGroup('Vietnamese (Tiếng Việt)', vi)}
         {renderGroup('English', en)}
       </div>
-      <p className="faint" style={{ marginTop: 12, fontSize: 12 }}>
+      <p className="text-fg-muted mt-3 text-xs">
         Templates are static for now. Always review before sending; never send spammy or automated bulk replies.
       </p>
     </Shell>

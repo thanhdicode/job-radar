@@ -27,13 +27,13 @@ export function RelativeTime({ value, tick = true }: RelativeTimeProps) {
   const exact = formatExact(value);
 
   if (relative === '—') {
-    return <span className="faint">—</span>;
+    return <span className="text-fg-faint">—</span>;
   }
 
   return (
-    <span title={exact} className="nowrap">
+    <span title={exact} className="whitespace-nowrap">
       {relative}{' '}
-      <span className="faint">({exact})</span>
+      <span className="text-fg-faint">({exact})</span>
     </span>
   );
 }

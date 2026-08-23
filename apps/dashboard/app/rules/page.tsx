@@ -2,6 +2,7 @@
 
 import { AuthGuard } from '@/components/AuthGuard';
 import { Shell } from '@/components/Shell';
+import { Badge } from '@/components/ui/Badge';
 
 interface KeywordPack {
   name: string;
@@ -69,22 +70,20 @@ export default function RulesPage() {
 function RulesContent() {
   return (
     <Shell title="Rules" subtitle="Keyword packs, categories, and scoring weights (read-only)">
-      <div className="grid grid-2">
-        <div className="card">
-          <div className="card-title">Keyword packs</div>
-          <div className="col">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Keyword Packs */}
+        <div className="bg-bg-surface rounded-card border border-border p-5">
+          <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">Keyword packs</h3>
+          <div className="space-y-3">
             {KEYWORD_PACKS.map((pack) => (
-              <div key={pack.name} className="card" style={{ background: 'var(--bg)', padding: 12 }}>
-                <div className="row" style={{ marginBottom: 8 }}>
-                  <strong className="mono">{pack.name}</strong>
-                  <span className="spacer" />
-                  <span className="badge badge-neutral">weight {pack.weight}</span>
+              <div key={pack.name} className="bg-bg-base rounded-ui p-3 border border-border">
+                <div className="flex items-center justify-between mb-2">
+                  <strong className="font-mono text-fg-primary text-xs">{pack.name}</strong>
+                  <Badge variant="neutral">weight {pack.weight}</Badge>
                 </div>
-                <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                <div className="flex flex-wrap gap-1.5">
                   {pack.keywords.map((kw) => (
-                    <span key={kw} className="badge badge-neutral">
-                      {kw}
-                    </span>
+                    <Badge key={kw} variant="neutral">{kw}</Badge>
                   ))}
                 </div>
               </div>
@@ -92,48 +91,53 @@ function RulesContent() {
           </div>
         </div>
 
-        <div className="col">
-          <div className="card">
-            <div className="card-title">Categories</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CATEGORIES.map((c) => (
-                  <tr key={c.name}>
-                    <td className="mono">{c.name}</td>
-                    <td className="muted">{c.description}</td>
+        {/* Categories + Scoring */}
+        <div className="space-y-5">
+          <div className="bg-bg-surface rounded-card border border-border p-5">
+            <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">Categories</h3>
+            <div className="overflow-hidden rounded-ui border border-border">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-bg-elevated/50 text-fg-muted font-mono uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="py-2 px-3">Category</th>
+                    <th className="py-2 px-3">Description</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {CATEGORIES.map((c) => (
+                    <tr key={c.name} className="hover:bg-bg-elevated/30 transition-colors">
+                      <td className="py-2 px-3 font-mono text-fg-primary">{c.name}</td>
+                      <td className="py-2 px-3 text-fg-muted">{c.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div className="card">
-            <div className="card-title">Scoring weights</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Component</th>
-                  <th className="right">Weight</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SCORING_WEIGHTS.map((w) => (
-                  <tr key={w.component}>
-                    <td className="mono">{w.component}</td>
-                    <td className="right mono">{w.weight}</td>
-                    <td className="muted">{w.description}</td>
+          <div className="bg-bg-surface rounded-card border border-border p-5">
+            <h3 className="text-xs font-semibold uppercase tracking-tight text-fg-primary mb-4">Scoring weights</h3>
+            <div className="overflow-hidden rounded-ui border border-border">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-bg-elevated/50 text-fg-muted font-mono uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th className="py-2 px-3">Component</th>
+                    <th className="py-2 px-3 text-right">Weight</th>
+                    <th className="py-2 px-3">Description</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="faint" style={{ marginTop: 10, fontSize: 12 }}>
+                </thead>
+                <tbody className="divide-y divide-border/50">
+                  {SCORING_WEIGHTS.map((w) => (
+                    <tr key={w.component} className="hover:bg-bg-elevated/30 transition-colors">
+                      <td className="py-2 px-3 font-mono text-fg-primary">{w.component}</td>
+                      <td className="py-2 px-3 text-right font-mono text-fg-secondary tabular-nums">{w.weight}</td>
+                      <td className="py-2 px-3 text-fg-muted">{w.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-fg-muted mt-3 text-xs">
               Weights are illustrative defaults; the authoritative configuration lives in the server.
             </p>
           </div>
