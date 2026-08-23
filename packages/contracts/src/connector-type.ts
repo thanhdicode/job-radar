@@ -10,7 +10,10 @@ export type ConnectorType =
   | 'facebook_browser'
   | 'reddit'
   | 'rss'
-  | 'youtube';
+  | 'youtube'
+  | 'ats'
+  | 'jobboard'
+  | 'jobspy';
 
 export const CONNECTOR_TYPES: readonly ConnectorType[] = [
   'synthetic',
@@ -25,4 +28,7 @@ export const CONNECTOR_TYPES: readonly ConnectorType[] = [
   'reddit',
   'rss',
   'youtube',
+  'ats',
+  'jobboard',
+  'jobspy',
 ] as const;

@@ -14,6 +14,8 @@ export interface IngestionParams {
   observation: NormalizedObservation;
   score: FastScoreResult;
   shouldNotify: boolean;
+  /** Cross-source merge window in seconds (default 30 days). */
+  dedupMergeWindowSeconds?: number;
 }
 
 export interface IngestionResult {
@@ -22,6 +24,8 @@ export interface IngestionResult {
   isNewObservation: boolean;
   notificationCreated: boolean;
   notificationId: string | null;
+  /** True when attached to an existing cross-source opportunity. */
+  merged?: boolean;
 }
 
 export interface NotificationRow {
@@ -55,12 +59,125 @@ export class OpportunityRepository {
     params: IngestionParams,
   ): Promise<IngestionResult> {
     const { workspaceId, observation, score, shouldNotify } = params;
+    const dedupKey =
+      typeof observation.metadata['dedupKey'] === 'string'
+        ? (observation.metadata['dedupKey'] as string)
+        : null;
+    const mergeWindowSeconds = params.dedupMergeWindowSeconds ?? 30 * 24 * 3600;
+
+    // 0. Cross-source merge: same canonical job seen on another board recently?
+    //    When found, the observation attaches to the EXISTING opportunity — no
+    //    duplicate lead, no duplicate alert; source_refs records the extra board.
+    if (dedupKey !== null) {
+      const merged = await client.query(
+        `SELECT id FROM opportunities
+          WHERE workspace_id = $1 AND dedup_key = $2
+            AND last_observed_at > now() - make_interval(secs => $3)
+          ORDER BY first_detected_at
+          LIMIT 1`,
+        [workspaceId, dedupKey, mergeWindowSeconds],
+      );
+      const mergedOpportunityId: string | undefined = merged.rows[0]?.id;
+
+      if (mergedOpportunityId !== undefined) {
+        const obsInsert = await client.query(
+          `INSERT INTO observations (
+                opportunity_id, source_id, connector_type, source_event_id,
+                source_published_at, connector_received_at,
+                text_original, text_normalized, text_search,
+                canonical_url, open_action_json, author_json, community_json,
+                fingerprint_exact, fingerprint_near, raw_payload_redacted, raw_retention_until)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+           ON CONFLICT (source_id, source_event_id) DO UPDATE SET updated_at = now()
+           RETURNING id, (xmax = 0) AS was_inserted`,
+          [
+            mergedOpportunityId,
+            observation.sourceId,
+            observation.connectorType,
+            observation.sourceEventId,
+            observation.sourcePublishedAt ?? null,
+            observation.connectorReceivedAt,
+            observation.textOriginal,
+            observation.textNormalized,
+            observation.textSearch,
+            observation.metadata['canonicalUrl'] ?? null,
+            JSON.stringify(observation.openAction),
+            observation.author ? JSON.stringify(observation.author) : null,
+            observation.community ? JSON.stringify(observation.community) : null,
+            observation.fingerprintExact,
+            observation.fingerprintNear,
+            observation.metadata['rawPayloadRedacted'] ?? null,
+            observation.metadata['rawRetentionUntil'] ?? null,
+          ],
+        );
+        const wasInserted: boolean = obsInsert.rows[0]!.was_inserted;
+
+        // Record the score for analytics even on merges.
+        if (wasInserted) {
+          await client.query(
+            `INSERT INTO score_results (opportunity_id, observation_id, kind, scoring_version,
+                  relevance_score, freshness_score, total_score, band, suppressed, detail_json)
+             VALUES ($1, $2, 'FAST', $3, $4, $5, $6, $7, $8, $9)`,
+            [
+              mergedOpportunityId,
+              obsInsert.rows[0]!.id,
+              score.scoringVersion,
+              score.relevanceScore,
+              score.freshnessScore,
+              score.total,
+              score.band,
+              score.suppressed,
+              JSON.stringify({ categories: score.categories, suppressionReasons: score.suppressionReasons }),
+            ],
+          );
+
+          // Append a source_ref when this board's URL is new for the job.
+          const refUrl =
+            typeof observation.metadata['canonicalUrl'] === 'string'
+              ? (observation.metadata['canonicalUrl'] as string)
+              : null;
+          if (refUrl !== null) {
+            await client.query(
+              `UPDATE opportunities SET
+                    source_refs = CASE WHEN NOT EXISTS (
+                      SELECT 1 FROM jsonb_array_elements(source_refs) e WHERE e->>'u' = $2)
+                    THEN source_refs || $3::jsonb ELSE source_refs END,
+                    last_observed_at = now(), updated_at = now()
+                WHERE id = $1`,
+              [
+                mergedOpportunityId,
+                refUrl,
+                JSON.stringify([
+                  { c: observation.connectorType, u: refUrl, t: new Date().toISOString() },
+                ]),
+              ],
+            );
+          } else {
+            await client.query(
+              `UPDATE opportunities SET last_observed_at = now(), updated_at = now() WHERE id = $1`,
+              [mergedOpportunityId],
+            );
+          }
+        }
+
+        return {
+          observationId: obsInsert.rows[0]!.id,
+          opportunityId: mergedOpportunityId,
+          isNewObservation: false,
+          notificationCreated: false,
+          notificationId: null,
+          merged: true,
+        };
+      }
+    }
 
     // 1. Insert or find opportunity by fingerprint_near (exact-text hash for Phase 0).
     const oppResult = await client.query(
       `INSERT INTO opportunities (workspace_id, status, current_fast_score, current_band,
-            canonical_text, fingerprint_near, first_published_at, first_detected_at, last_observed_at)
-       VALUES ($1, 'NEW', $2, $3, $4, $5, $6, $7, $7)
+            canonical_text, fingerprint_near, first_published_at, first_detected_at, last_observed_at,
+            dedup_key, source_refs)
+       VALUES ($1, 'NEW', $2, $3, $4, $5, $6, $7, $7, $8::text,
+         CASE WHEN $8::text IS NOT NULL THEN $9::jsonb ELSE '[]'::jsonb END)
        ON CONFLICT (workspace_id, fingerprint_near)
        DO UPDATE SET last_observed_at = now(), updated_at = now()
        RETURNING id, (xmax = 0) AS was_inserted`,
@@ -72,6 +189,8 @@ export class OpportunityRepository {
         observation.fingerprintNear,
         observation.sourcePublishedAt ?? null,
         observation.connectorReceivedAt,
+        dedupKey,
+        buildInitialSourceRef(observation),
       ],
     );
     const opportunityId: string = oppResult.rows[0]!.id;
@@ -305,4 +424,21 @@ export class OpportunityRepository {
     if (rows.length === 0) return null;
     return rows[0]!.status as OpportunityStatus;
   }
+}
+
+/**
+ * Initial source_refs entry for a brand-new opportunity.
+ * Shape: [{ c: connectorType, u: canonicalUrl, t: ISO timestamp }]
+ */
+function buildInitialSourceRef(observation: NormalizedObservation): string | null {
+  const url =
+    typeof observation.metadata['canonicalUrl'] === 'string'
+      ? (observation.metadata['canonicalUrl'] as string)
+      : observation.openAction.kind === 'url'
+        ? observation.openAction.url
+        : null;
+  if (url === null) return null;
+  return JSON.stringify([
+    { c: observation.connectorType, u: url, t: new Date().toISOString() },
+  ]);
 }

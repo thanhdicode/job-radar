@@ -204,10 +204,13 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
         source?: string;
         status?: string;
         q?: string;
+        sort?: string;
       };
       const page = Math.max(1, Number(query.page ?? 1));
       const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
       const offset = (page - 1) * limit;
+      const sort =
+        query.sort === 'score' || query.sort === 'band' ? query.sort : 'newest';
 
       const conditions: string[] = ['workspace_id = $1'];
       const params: unknown[] = [ctx.workspaceId];
@@ -241,11 +244,25 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
 
       params.push(limit);
       params.push(offset);
+      // Portal fields: deep link (canonical_url from latest observation that has one)
+      // and the set of boards this job was seen on (source_refs/observations).
+      const orderBy =
+        sort === 'score'
+          ? 'ORDER BY current_fast_score DESC NULLS LAST, first_detected_at DESC'
+          : sort === 'band'
+            ? "ORDER BY CASE current_band WHEN 'CRITICAL' THEN 0 WHEN 'HOT' THEN 1 WHEN 'REVIEW' THEN 2 ELSE 3 END, first_detected_at DESC"
+            : 'ORDER BY first_detected_at DESC';
       const dataRes = await ctx.pool.query(
         `SELECT id, status, current_fast_score, current_band, title, canonical_text,
-                first_published_at, first_detected_at, alerted_at, saved, created_at
+                first_published_at, first_detected_at, alerted_at, saved, created_at,
+                dedup_key, source_refs,
+                (SELECT o.canonical_url FROM observations o
+                  WHERE o.opportunity_id = opportunities.id AND o.canonical_url IS NOT NULL
+                  ORDER BY o.connector_received_at DESC LIMIT 1) AS canonical_url,
+                (SELECT json_agg(DISTINCT o.connector_type) FROM observations o
+                  WHERE o.opportunity_id = opportunities.id) AS sources
          FROM opportunities WHERE ${where}
-         ORDER BY first_detected_at DESC LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
+         ${orderBy} LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
         params,
       );
 

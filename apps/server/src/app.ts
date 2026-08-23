@@ -1,3 +1,5 @@
+import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import type { FastifyInstance } from 'fastify';
 import type { AppContext } from './modules/health/routes.js';
@@ -8,6 +10,7 @@ import { registerTelegramSourceWebhookRoute } from './modules/connectors/telegra
 import { registerBridgeRoutes } from './modules/bridge/bridge-routes.js';
 import { registerDashboardApiRoutes } from './modules/dashboard/dashboard-api.js';
 import { registerFbBrowserWebhookRoute } from './modules/connectors/facebook-browser/fb-browser-webhook.js';
+import { registerFeedbackRoutes } from './modules/feedback/feedback-routes.js';
 
 export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
   const app = Fastify({
@@ -17,13 +20,37 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
 
   app.decorate('appContext', ctx);
 
+  // === Security: CORS ===
+  await app.register(cors, {
+    origin: ctx.allowedOrigins ?? ['http://localhost:3000', 'http://localhost:3001'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Telegram-Bot-Api-Secret-Token'],
+    credentials: true,
+  });
+
+  // === Security: Rate Limiting ===
+  await app.register(rateLimit, {
+    global: true,
+    max: 100,
+    timeWindow: '1 minute',
+    errorResponseBuilder: (req, context) => ({
+      statusCode: 429,
+      error: 'Too Many Requests',
+      message: `Rate limit exceeded. Retry in ${context.after}`,
+      retryAfter: context.after,
+    }),
+    keyGenerator: (req) => {
+      const secret = req.headers['x-telegram-bot-api-secret-token'];
+      if (secret) return `telegram:${secret}`;
+      return req.ip;
+    },
+  });
+
   registerHealthRoutes(app);
   registerMetricsRoute(app, ctx);
   registerSyntheticRoute(app, ctx);
   registerTelegramWebhookRoute(app, ctx);
 
-  // Telegram community source webhook — separate from the alert-bot webhook.
-  // Only registered when a Telegram source connector is provided.
   if (ctx.telegramSourceConnector && ctx.telegramSourceWebhookSecret) {
     registerTelegramSourceWebhookRoute(app, {
       connector: ctx.telegramSourceConnector,
@@ -32,23 +59,23 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     });
   }
 
-  // Android companion bridge — Facebook notification ingestion.
-  // Only registered when a bridge context is provided.
   if (ctx.bridgeRouteContext) {
     registerBridgeRoutes(app, ctx.bridgeRouteContext);
   }
 
-  // Dashboard control plane API — never participates in hot path.
   if (ctx.dashboardApiContext) {
     registerDashboardApiRoutes(app, ctx.dashboardApiContext);
   }
 
-  // Facebook browser crawler — receives matched posts from the Python crawler.
   if (ctx.fbBrowserConnector) {
     registerFbBrowserWebhookRoute(app, {
       connector: ctx.fbBrowserConnector,
       logger: ctx.logger,
     });
+  }
+
+  if (ctx.feedbackService) {
+    registerFeedbackRoutes(app, { feedbackService: ctx.feedbackService });
   }
 
   return app;

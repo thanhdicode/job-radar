@@ -6,3 +6,4 @@ export * from './health.js';
 export * from './notification.js';
 export * from './process.js';
 export * from './feedback.js';
+export * from './scoring-feedback.js';

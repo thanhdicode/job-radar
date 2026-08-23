@@ -13,12 +13,15 @@
     "test": "vitest run",
     "test:unit": "vitest run --testPathIgnorePatterns integration",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:e2e-dedup": "tsx test/e2e-dedup-merge.ts",
     "benchmark:hot": "tsx src/benchmark-hot-path.ts",
     "benchmark:stream": "tsx src/benchmark-streaming-gate.ts",
     "benchmark:x": "tsx src/benchmark-x-stream.ts",
     "benchmark:community": "tsx src/benchmark-community.ts"
   },
   "dependencies": {
+    "@fastify/cors": "^11.3.0",
+    "@fastify/rate-limit": "^11.2.0",
     "@job-radar/config": "workspace:*",
     "@job-radar/contracts": "workspace:*",
     "@job-radar/core": "workspace:*",
@@ -28,8 +31,8 @@
     "fastify": "^5.2.0",
     "grammy": "^1.30.0",
     "ioredis": "^5.4.0",
-    "pino": "^9.5.0",
     "pg": "^8.13.0",
+    "pino": "^9.5.0",
     "prom-client": "^15.1.0",
     "zod": "^3.24.0"
   },

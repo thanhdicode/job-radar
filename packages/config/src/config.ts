@@ -87,6 +87,22 @@ function parseUrlList(raw: string): string[] {
     .filter((s) => s.length > 0);
 }
 
+const atsCompanySchema = z.object({
+  slug: z.string().min(1),
+  ats: z.enum(['greenhouse', 'lever', 'ashby']),
+  name: z.string().optional(),
+});
+
+function parseAtsCompaniesJson(raw: string): AtsCompany[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '[]') return [];
+  const parsed: unknown = JSON.parse(trimmed);
+  const arr = Array.isArray(parsed) ? parsed : [parsed];
+  return arr.map((item, idx) =>
+    atsCompanySchema.parse(item, { path: [`companies[${idx}]`] }),
+  ) as AtsCompany[];
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_VERSION: z.string().default('dev'),
@@ -225,6 +241,42 @@ const envSchema = z.object({
   FB_BROWSER_CRAWLER_BASE_URL: z.string().url().default('http://localhost:8100'),
   FB_BROWSER_CRAWL_INTERVAL_MS: positiveInt.default('900000'),
 
+  // ATS (Applicant Tracking System) connector — public job board APIs
+  ATS_ENABLED: booleanString.default('false'),
+  ATS_COMPANIES_JSON: z.string().default('[]'),
+  ATS_POLL_INTERVAL_MS: positiveInt.default('300000'),
+  ATS_REQUEST_TIMEOUT_MS: positiveInt.default('10000'),
+
+  // Job boards connector — public, key-free APIs (Remotive, RemoteOK, HackerNews)
+  JOBBOARDS_ENABLED: booleanString.default('false'),
+  JOBBOARDS_SOURCES_JSON: z.string().default(
+    '[{"provider":"remotive","enabled":true},{"provider":"remoteok","enabled":true},{"provider":"jobicy","enabled":true},{"provider":"himalayas","enabled":true},{"provider":"themuse","enabled":true},{"provider":"workingnomads","enabled":true},{"provider":"hackernews","enabled":true,"query":"who is hiring OR looking for a developer OR freelance"}]',
+  ),
+  JOBBOARDS_POLL_INTERVAL_MS: positiveInt.default('300000'),
+  JOBBOARDS_REQUEST_TIMEOUT_MS: positiveInt.default('15000'),
+
+  // Reddit connector — official OAuth Data API; stays OFF until terms review
+  REDDIT_ENABLED: booleanString.default('false'),
+  REDDIT_CLIENT_ID: z.string().default(''),
+  REDDIT_CLIENT_SECRET: z.string().default(''),
+  REDDIT_USER_AGENT: z.string().default('platform:job-radar:v1.0.0 (by /u/jobradar_operator)'),
+  REDDIT_SUBREDDITS_JSON: z.string().default(
+    '[{"name":"forhire","enabled":true},{"name":"jobbit","enabled":true},{"name":"hiring","enabled":true}]',
+  ),
+  REDDIT_POLL_INTERVAL_MS: positiveInt.default('600000'),
+  REDDIT_REQUEST_TIMEOUT_MS: positiveInt.default('15000'),
+
+  // JobSpy sidecar connector — scrapes Indeed/Glassdoor/ZipRecruiter via the
+  // Python service in apps/jobspy-service. OFF by default: operator explicitly
+  // accepts platform ToS risk before enabling. Personal use only.
+  JOBSPY_ENABLED: booleanString.default('false'),
+  JOBSPY_SERVICE_URL: z.string().url().default('http://localhost:8200'),
+  JOBSPY_SEARCHES_JSON: z.string().default(
+    '[{"term":"freelance developer","sites":["indeed","glassdoor"],"is_remote":true}]',
+  ),
+  JOBSPY_POLL_INTERVAL_MS: positiveInt.default('1800000'),
+  JOBSPY_REQUEST_TIMEOUT_MS: positiveInt.default('120000'),
+
   ANDROID_BRIDGE_ENABLED: booleanString.default('false'),
   ANDROID_BRIDGE_AUTH_TOKEN: z.string().default(''),
   ANDROID_BRIDGE_REQUEST_TIMEOUT_MS: positiveInt.default('10000'),
@@ -240,6 +292,10 @@ const envSchema = z.object({
   RAW_PAYLOAD_RETENTION_DAYS: positiveInt.default('7'),
   OPPORTUNITY_RETENTION_DAYS: positiveInt.default('180'),
   AUDIT_RETENTION_DAYS: positiveInt.default('365'),
+
+  // Cross-source dedup merge window (days). Same canonical job seen within the
+  // window collapses to one opportunity/lead.
+  DEDUP_MERGE_WINDOW_DAYS: positiveInt.default('30'),
 
   METRICS_ENABLED: booleanString.default('true'),
   METRICS_PORT: positiveInt.default('9464'),
@@ -430,6 +486,71 @@ export interface FbBrowserConfig {
   crawlIntervalMs: number;
 }
 
+export interface AtsCompany {
+  slug: string;
+  ats: 'greenhouse' | 'lever' | 'ashby';
+  name?: string;
+}
+
+export interface AtsConfig {
+  enabled: boolean;
+  companies: AtsCompany[];
+  pollIntervalMs: number;
+  requestTimeoutMs: number;
+}
+
+export interface JobBoardsSourceConfig {
+  provider: (typeof JOB_BOARD_PROVIDERS)[number];
+  name?: string;
+  /** HackerNews only: Algolia search query. */
+  query?: string;
+  /** SmartRecruiters/Workable only: company identifier. */
+  company?: string;
+  /** MyCareersFuture only: search keyword. */
+  mcfSearch?: string;
+  enabled: boolean;
+}
+
+export interface JobBoardsConfig {
+  enabled: boolean;
+  sources: JobBoardsSourceConfig[];
+  pollIntervalMs: number;
+  requestTimeoutMs: number;
+}
+
+export interface RedditSubredditConfig {
+  name: string;
+  enabled: boolean;
+}
+
+export interface RedditConfig {
+  enabled: boolean;
+  clientId: string;
+  clientSecret: string;
+  userAgent: string;
+  subreddits: RedditSubredditConfig[];
+  pollIntervalMs: number;
+  requestTimeoutMs: number;
+}
+
+export interface JobSpySearchConfig {
+  term: string;
+  location?: string;
+  country_indeed?: string;
+  sites: string[];
+  results_wanted?: number;
+  hours_old?: number;
+  is_remote?: boolean;
+}
+
+export interface JobSpyConfig {
+  enabled: boolean;
+  serviceUrl: string;
+  searches: JobSpySearchConfig[];
+  pollIntervalMs: number;
+  requestTimeoutMs: number;
+}
+
 export interface ParsedConfig {
   env: AppConfig;
   telegram: TelegramConfig;
@@ -443,6 +564,10 @@ export interface ParsedConfig {
   enrichment: EnrichmentConfig;
   rss: RssConfig;
   fbBrowser: FbBrowserConfig;
+  ats: AtsConfig;
+  jobboards: JobBoardsConfig;
+  reddit: RedditConfig;
+  jobspy: JobSpyConfig;
   isProduction: boolean;
 }
 
@@ -830,6 +955,137 @@ export function parseConfig(input: Record<string, string | undefined>): ParsedCo
     crawlIntervalMs: env.FB_BROWSER_CRAWL_INTERVAL_MS,
   };
 
+  // ATS connector — public job board APIs (Greenhouse, Lever, Ashby).
+  let atsCompanies: AtsCompany[] = [];
+  let atsParseError: string | null = null;
+  try {
+    atsCompanies = parseAtsCompaniesJson(env.ATS_COMPANIES_JSON);
+  } catch (err) {
+    atsParseError = err instanceof Error ? err.message : String(err);
+  }
+  if (env.ATS_ENABLED && atsParseError) {
+    throw new ConfigError('CONFIG_INVALID', `ATS_COMPANIES_JSON is invalid: ${atsParseError}`);
+  }
+  const enabledAtsCompanies = atsCompanies.filter((c) => c.slug.length > 0);
+  if (env.ATS_ENABLED && enabledAtsCompanies.length === 0) {
+    throw new ConfigError('CONFIG_INVALID', 'ATS_ENABLED=true requires at least one company in ATS_COMPANIES_JSON');
+  }
+  const ats: AtsConfig = {
+    enabled: env.ATS_ENABLED,
+    companies: atsCompanies,
+    pollIntervalMs: env.ATS_POLL_INTERVAL_MS,
+    requestTimeoutMs: env.ATS_REQUEST_TIMEOUT_MS,
+  };
+
+  // Job boards connector — public key-free APIs (Remotive, RemoteOK, HackerNews).
+  let jobboardsSources: JobBoardsSourceConfig[] = [];
+  let jobboardsParseError: string | null = null;
+  try {
+    jobboardsSources = parseJobBoardsSourcesJson(env.JOBBOARDS_SOURCES_JSON);
+  } catch (err) {
+    jobboardsParseError = err instanceof Error ? err.message : String(err);
+  }
+  if (env.JOBBOARDS_ENABLED && jobboardsParseError) {
+    throw new ConfigError('CONFIG_INVALID', `JOBBOARDS_SOURCES_JSON is invalid: ${jobboardsParseError}`);
+  }
+  const enabledJobBoardSources = jobboardsSources.filter((s) => s.enabled);
+  if (env.JOBBOARDS_ENABLED && enabledJobBoardSources.length === 0) {
+    throw new ConfigError('CONFIG_INVALID', 'JOBBOARDS_ENABLED=true requires at least one enabled source in JOBBOARDS_SOURCES_JSON');
+  }
+  if (env.JOBBOARDS_ENABLED && jobboardsSources.some((s) => s.provider === 'hackernews' && s.enabled) ) {
+    // HackerNews queries must be non-empty when provided explicitly.
+    for (const s of jobboardsSources) {
+      if (s.provider === 'hackernews' && s.query !== undefined && s.query.trim().length === 0) {
+        throw new ConfigError('CONFIG_INVALID', 'JOBBOARDS_SOURCES_JSON: hackernews query cannot be an empty string');
+      }
+    }
+  }
+  const jobboards: JobBoardsConfig = {
+    enabled: env.JOBBOARDS_ENABLED,
+    sources: jobboardsSources,
+    pollIntervalMs: env.JOBBOARDS_POLL_INTERVAL_MS,
+    requestTimeoutMs: env.JOBBOARDS_REQUEST_TIMEOUT_MS,
+  };
+
+  // Reddit connector — official OAuth API; OFF until dated terms review passes.
+  let redditSubreddits: RedditSubredditConfig[] = [];
+  let redditParseError: string | null = null;
+  try {
+    redditSubreddits = parseRedditSubredditsJson(env.REDDIT_SUBREDDITS_JSON);
+  } catch (err) {
+    redditParseError = err instanceof Error ? err.message : String(err);
+  }
+  if (env.REDDIT_ENABLED && redditParseError) {
+    throw new ConfigError('CONFIG_INVALID', `REDDIT_SUBREDDITS_JSON is invalid: ${redditParseError}`);
+  }
+  if (env.REDDIT_ENABLED) {
+    if (env.REDDIT_CLIENT_ID.length < 5 || env.REDDIT_CLIENT_SECRET.length < 10) {
+      throw new ConfigError(
+        'CONFIG_INVALID',
+        'REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET are required when REDDIT_ENABLED=true',
+      );
+    }
+    if (redditSubreddits.filter((s) => s.enabled).length === 0) {
+      throw new ConfigError('CONFIG_INVALID', 'REDDIT_ENABLED=true requires at least one enabled subreddit in REDDIT_SUBREDDITS_JSON');
+    }
+    const names = new Set<string>();
+    for (const s of redditSubreddits) {
+      if (!/^[A-Za-z0-9][A-Za-z0-9_]{1,20}$/.test(s.name)) {
+        throw new ConfigError('CONFIG_INVALID', `REDDIT_SUBREDDITS_JSON contains invalid subreddit name: ${s.name}`);
+      }
+      if (names.has(s.name.toLowerCase())) {
+        throw new ConfigError('CONFIG_INVALID', `Duplicate subreddit name: ${s.name}`);
+      }
+      names.add(s.name.toLowerCase());
+    }
+  }
+  const reddit: RedditConfig = {
+    enabled: env.REDDIT_ENABLED,
+    clientId: env.REDDIT_CLIENT_ID,
+    clientSecret: env.REDDIT_CLIENT_SECRET,
+    userAgent: env.REDDIT_USER_AGENT,
+    subreddits: redditSubreddits,
+    pollIntervalMs: env.REDDIT_POLL_INTERVAL_MS,
+    requestTimeoutMs: env.REDDIT_REQUEST_TIMEOUT_MS,
+  };
+
+  // JobSpy sidecar — scrapes boards without public APIs via the Python service.
+  let jobspySearches: JobSpySearchConfig[] = [];
+  let jobspyParseError: string | null = null;
+  try {
+    jobspySearches = parseJobSpySearchesJson(env.JOBSPY_SEARCHES_JSON);
+  } catch (err) {
+    jobspyParseError = err instanceof Error ? err.message : String(err);
+  }
+  if (env.JOBSPY_ENABLED && jobspyParseError) {
+    throw new ConfigError('CONFIG_INVALID', `JOBSPY_SEARCHES_JSON is invalid: ${jobspyParseError}`);
+  }
+  if (env.JOBSPY_ENABLED) {
+    if (env.JOBSPY_POLL_INTERVAL_MS < 900000) {
+      throw new ConfigError(
+        'CONFIG_INVALID',
+        'JOBSPY_POLL_INTERVAL_MS must be >= 900000 (15 min) to keep scraping volumes low and reduce ToS risk',
+      );
+    }
+    if (jobspySearches.filter((s) => s.sites.length > 0).length === 0) {
+      throw new ConfigError('CONFIG_INVALID', 'JOBSPY_ENABLED=true requires at least one search with sites in JOBSPY_SEARCHES_JSON');
+    }
+    for (const s of jobspySearches) {
+      for (const site of s.sites) {
+        if (!JOBSPY_SITES.includes(site as never)) {
+          throw new ConfigError('CONFIG_INVALID', `JOBSPY_SEARCHES_JSON contains unsupported site: ${site}`);
+        }
+      }
+    }
+  }
+  const jobspy: JobSpyConfig = {
+    enabled: env.JOBSPY_ENABLED,
+    serviceUrl: env.JOBSPY_SERVICE_URL,
+    searches: jobspySearches,
+    pollIntervalMs: env.JOBSPY_POLL_INTERVAL_MS,
+    requestTimeoutMs: env.JOBSPY_REQUEST_TIMEOUT_MS,
+  };
+
   return {
     env,
     telegram,
@@ -843,8 +1099,130 @@ export function parseConfig(input: Record<string, string | undefined>): ParsedCo
     enrichment,
     rss,
     fbBrowser,
+    ats,
+    jobboards,
+    reddit,
+    jobspy,
     isProduction: env.NODE_ENV === 'production',
   };
+}
+
+const JOBSPY_SITES = ['indeed', 'glassdoor', 'zip_recruiter', 'google', 'bayt', 'naukri'] as const;
+
+const JOB_BOARD_PROVIDERS = [
+  'remotive',
+  'remoteok',
+  'hackernews',
+  'jobicy',
+  'himalayas',
+  'themuse',
+  'workingnomads',
+  'smartrecruiters',
+  'workable',
+] as const;
+
+function parseJobBoardsSourcesJson(raw: string): JobBoardsSourceConfig[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '[]') return [];
+  const parsed: unknown = JSON.parse(trimmed);
+  const arr = Array.isArray(parsed) ? parsed : [parsed];
+  return arr.map((item, idx) => {
+    const obj = item as Record<string, unknown>;
+    const provider = obj['provider'];
+    if (typeof provider !== 'string' || !JOB_BOARD_PROVIDERS.includes(provider as never)) {
+      throw new Error(`sources[${idx}]: provider must be one of ${JOB_BOARD_PROVIDERS.join(', ')}`);
+    }
+    const query = obj['query'];
+    if (query !== undefined && typeof query !== 'string') {
+      throw new Error(`sources[${idx}]: query must be a string`);
+    }
+    const company = obj['company'];
+    if (company !== undefined && typeof company !== 'string') {
+      throw new Error(`sources[${idx}]: company must be a string`);
+    }
+    const mcfSearch = obj['mcfSearch'];
+    if (mcfSearch !== undefined && typeof mcfSearch !== 'string') {
+      throw new Error(`sources[${idx}]: mcfSearch must be a string`);
+    }
+    if ((provider === 'smartrecruiters' || provider === 'workable') && typeof company !== 'string') {
+      throw new Error(`sources[${idx}]: ${provider} requires a "company" identifier`);
+    }
+    if (provider === 'mycareersfuture' && typeof mcfSearch !== 'string') {
+      throw new Error(`sources[${idx}]: mycareersfuture requires a "mcfSearch" keyword`);
+    }
+    return {
+      provider: provider as JobBoardsSourceConfig['provider'],
+      ...(typeof obj['name'] === 'string' ? { name: obj['name'] as string } : {}),
+      ...(typeof query === 'string' ? { query } : {}),
+      ...(typeof company === 'string' ? { company } : {}),
+      ...(typeof mcfSearch === 'string' ? { mcfSearch } : {}),
+      enabled: obj['enabled'] === undefined ? true : Boolean(obj['enabled']),
+    };
+  });
+}
+
+function parseRedditSubredditsJson(raw: string): RedditSubredditConfig[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '[]') return [];
+  const parsed: unknown = JSON.parse(trimmed);
+  const arr = Array.isArray(parsed) ? parsed : [parsed];
+  return arr.map((item, idx) => {
+    const obj = item as Record<string, unknown>;
+    const name = obj['name'];
+    if (typeof name !== 'string' || name.length === 0) {
+      throw new Error(`subreddits[${idx}]: name must be a non-empty string`);
+    }
+    return {
+      name,
+      enabled: obj['enabled'] === undefined ? true : Boolean(obj['enabled']),
+    };
+  });
+}
+
+function parseJobSpySearchesJson(raw: string): JobSpySearchConfig[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '[]') return [];
+  const parsed: unknown = JSON.parse(trimmed);
+  const arr = Array.isArray(parsed) ? parsed : [parsed];
+  if (arr.length > 10) {
+    throw new Error('at most 10 searches are allowed per cycle');
+  }
+  return arr.map((item, idx) => {
+    const obj = item as Record<string, unknown>;
+    const term = obj['term'];
+    if (typeof term !== 'string' || term.trim().length === 0 || term.length > 200) {
+      throw new Error(`searches[${idx}]: term must be a non-empty string (max 200 chars)`);
+    }
+    const rawSites = obj['sites'];
+    if (!Array.isArray(rawSites)) {
+      throw new Error(`searches[${idx}]: sites must be an array`);
+    }
+    const location = obj['location'];
+    if (location !== undefined && typeof location !== 'string') {
+      throw new Error(`searches[${idx}]: location must be a string`);
+    }
+    const country = obj['country_indeed'];
+    if (country !== undefined && typeof country !== 'string') {
+      throw new Error(`searches[${idx}]: country_indeed must be a string`);
+    }
+    const resultsWanted = obj['results_wanted'];
+    if (resultsWanted !== undefined && (typeof resultsWanted !== 'number' || resultsWanted < 1 || resultsWanted > 50)) {
+      throw new Error(`searches[${idx}]: results_wanted must be between 1 and 50`);
+    }
+    const hoursOld = obj['hours_old'];
+    if (hoursOld !== undefined && (typeof hoursOld !== 'number' || hoursOld < 1 || hoursOld > 336)) {
+      throw new Error(`searches[${idx}]: hours_old must be between 1 and 336`);
+    }
+    return {
+      term: term.trim(),
+      ...(typeof location === 'string' && location.length > 0 ? { location } : {}),
+      ...(typeof country === 'string' ? { country_indeed: country } : {}),
+      sites: rawSites.filter((s): s is string => typeof s === 'string'),
+      ...(typeof resultsWanted === 'number' ? { results_wanted: resultsWanted } : {}),
+      ...(typeof hoursOld === 'number' ? { hours_old: hoursOld } : {}),
+      ...(obj['is_remote'] === true ? { is_remote: true } : {}),
+    };
+  });
 }
 
 export class ConfigError extends Error {
@@ -876,6 +1254,8 @@ export const SECRET_ENV_NAMES: readonly string[] = [
   'ENRICHMENT_API_KEY',
   'DATABASE_URL',
   'VALKEY_URL',
+  'ATS_COMPANIES_JSON',
+  'REDDIT_CLIENT_SECRET',
 ];
 
 /** Names of env vars that hold secrets but are required to validate Threads config. */
@@ -883,6 +1263,9 @@ export const THREADS_SECRET_ENV_NAMES: readonly string[] = [
   'THREADS_ACCESS_TOKEN',
   'THREADS_APP_SECRET',
 ];
+
+/** Names of env vars that hold secrets for ATS config. */
+export const ATS_SECRET_ENV_NAMES: readonly string[] = [];
 
 export function redactEnv(input: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -902,6 +1285,12 @@ export function redactEnv(input: Record<string, string | undefined>): Record<str
     if (k === 'TELEGRAM_SOURCE_ALLOWED_CHATS_JSON' || k === 'DISCORD_ALLOWED_GUILDS_JSON') {
       // These contain only operator-defined chat/guild IDs and labels, no
       // credentials. They are not redacted; IDs are not secrets.
+      out[k] = v;
+      continue;
+    }
+    if (k === 'ATS_COMPANIES_JSON') {
+      // ATS config contains only public company slugs and ATS provider names,
+      // no credentials. Not redacted; this is public job board metadata.
       out[k] = v;
       continue;
     }

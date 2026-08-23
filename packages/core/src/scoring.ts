@@ -20,6 +20,8 @@ export interface ScoringInput {
   textNormalized: string;
   sourcePublishedAt?: Date | undefined;
   now: Date;
+  /** Pre-computed source prior score (0-10). Pass 0 if unknown. */
+  sourcePriorScore?: number;
 }
 
 function matchPhrases(text: string, phrases: string[]): string[] {
@@ -107,13 +109,14 @@ export function fastScore(input: ScoringInput): FastScoreResult {
     evidence: budgetMatched,
   });
 
-  // Source prior: 0 for Phase 0 (no historical data yet).
+  // Source prior: use pre-computed score from source_prior table.
+  const sourcePriorAwarded = input.sourcePriorScore ?? 0;
   categories.push({
     category: 'SOURCE_PRIOR',
-    awarded: 0,
+    awarded: sourcePriorAwarded,
     max: CATEGORY_WEIGHTS.SOURCE_PRIOR,
     matchedTerms: [],
-    evidence: [],
+    evidence: [`${sourcePriorAwarded}/10`],
   });
 
   const relevanceScore = categories.reduce((sum, c) => sum + c.awarded, 0);

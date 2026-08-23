@@ -181,6 +181,175 @@ describe('parseConfig - X', () => {
   });
 });
 
+describe('parseConfig — Job Boards', () => {
+  const BASE = {
+    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    VALKEY_URL: 'redis://localhost:6379/0',
+  };
+
+  it('allows startup with jobboards disabled and default sources', () => {
+    const cfg = parseConfig(BASE);
+    expect(cfg.jobboards.enabled).toBe(false);
+    expect(cfg.jobboards.sources.length).toBeGreaterThan(0);
+  });
+
+  it('parses enabled jobboards config with custom sources', () => {
+    const cfg = parseConfig({
+      ...BASE,
+      JOBBOARDS_ENABLED: 'true',
+      JOBBOARDS_SOURCES_JSON:
+        '[{"provider":"remotive","enabled":true},{"provider":"hackernews","enabled":true,"query":"freelance developer"}]',
+    });
+    expect(cfg.jobboards.enabled).toBe(true);
+    expect(cfg.jobboards.sources).toHaveLength(2);
+    expect(cfg.jobboards.sources[1]!.query).toBe('freelance developer');
+  });
+
+  it('fails fast when jobboards enabled with invalid provider', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        JOBBOARDS_ENABLED: 'true',
+        JOBBOARDS_SOURCES_JSON: '[{"provider":"linkedin","enabled":true}]',
+      }),
+    ).toThrow(/provider must be one of/);
+  });
+
+  it('fails fast when jobboards enabled with all sources disabled', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        JOBBOARDS_ENABLED: 'true',
+        JOBBOARDS_SOURCES_JSON: '[{"provider":"remotive","enabled":false}]',
+      }),
+    ).toThrow(/at least one enabled source/);
+  });
+});
+
+describe('parseConfig — Reddit', () => {
+  const BASE = {
+    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    VALKEY_URL: 'redis://localhost:6379/0',
+  };
+
+  it('allows startup with reddit disabled and no credentials', () => {
+    const cfg = parseConfig(BASE);
+    expect(cfg.reddit.enabled).toBe(false);
+    expect(cfg.reddit.clientId).toBe('');
+  });
+
+  it('parses enabled reddit config', () => {
+    const cfg = parseConfig({
+      ...BASE,
+      REDDIT_ENABLED: 'true',
+      REDDIT_CLIENT_ID: 'my-client-id',
+      REDDIT_CLIENT_SECRET: 'my-client-secret-value',
+      REDDIT_SUBREDDITS_JSON: '[{"name":"forhire","enabled":true}]',
+    });
+    expect(cfg.reddit.enabled).toBe(true);
+    expect(cfg.reddit.subreddits).toHaveLength(1);
+    expect(cfg.reddit.userAgent).toContain('job-radar');
+  });
+
+  it('fails fast when reddit enabled without credentials', () => {
+    expect(() =>
+      parseConfig({ ...BASE, REDDIT_ENABLED: 'true' }),
+    ).toThrow(/REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET are required/);
+  });
+
+  it('fails fast on invalid subreddit name', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        REDDIT_ENABLED: 'true',
+        REDDIT_CLIENT_ID: 'my-client-id',
+        REDDIT_CLIENT_SECRET: 'my-client-secret-value',
+        REDDIT_SUBREDDITS_JSON: '[{"name":"bad name!","enabled":true}]',
+      }),
+    ).toThrow(/invalid subreddit name/);
+  });
+
+  it('fails fast on duplicate subreddits', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        REDDIT_ENABLED: 'true',
+        REDDIT_CLIENT_ID: 'my-client-id',
+        REDDIT_CLIENT_SECRET: 'my-client-secret-value',
+        REDDIT_SUBREDDITS_JSON:
+          '[{"name":"forhire","enabled":true},{"name":"ForHire","enabled":true}]',
+      }),
+    ).toThrow(/Duplicate subreddit/);
+  });
+});
+
+describe('parseConfig — JobSpy', () => {
+  const BASE = {
+    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    VALKEY_URL: 'redis://localhost:6379/0',
+  };
+
+  it('allows startup with jobspy disabled', () => {
+    const cfg = parseConfig(BASE);
+    expect(cfg.jobspy.enabled).toBe(false);
+    expect(cfg.jobspy.serviceUrl).toBe('http://localhost:8200');
+  });
+
+  it('parses enabled jobspy config', () => {
+    const cfg = parseConfig({
+      ...BASE,
+      JOBSPY_ENABLED: 'true',
+      JOBSPY_SEARCHES_JSON:
+        '[{"term":"react contractor","sites":["indeed","glassdoor"],"is_remote":true,"results_wanted":20}]',
+    });
+    expect(cfg.jobspy.enabled).toBe(true);
+    expect(cfg.jobspy.searches).toHaveLength(1);
+    expect(cfg.jobspy.searches[0]!.term).toBe('react contractor');
+    expect(cfg.jobspy.searches[0]!.sites).toEqual(['indeed', 'glassdoor']);
+    expect(cfg.jobspy.searches[0]!.results_wanted).toBe(20);
+  });
+
+  it('fails fast when poll interval below 15 minutes (ToS risk guard)', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        JOBSPY_ENABLED: 'true',
+        JOBSPY_POLL_INTERVAL_MS: '60000',
+      }),
+    ).toThrow(/must be >= 900000/);
+  });
+
+  it('fails fast on unsupported site names', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        JOBSPY_ENABLED: 'true',
+        JOBSPY_SEARCHES_JSON: '[{"term":"dev","sites":["linkedin"]}]',
+      }),
+    ).toThrow(/unsupported site/);
+  });
+
+  it('fails fast on empty term', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        JOBSPY_ENABLED: 'true',
+        JOBSPY_SEARCHES_JSON: '[{"term":"","sites":["indeed"]}]',
+      }),
+    ).toThrow(/term must be a non-empty string/);
+  });
+
+  it('fails fast on results_wanted above cap', () => {
+    expect(() =>
+      parseConfig({
+        ...BASE,
+        JOBSPY_ENABLED: 'true',
+        JOBSPY_SEARCHES_JSON: '[{"term":"dev","sites":["indeed"],"results_wanted":500}]',
+      }),
+    ).toThrow(/results_wanted must be between 1 and 50/);
+  });
+});
+
 describe('redactEnv', () => {
   it('redacts secret values', () => {
     const redacted = redactEnv({
@@ -361,5 +530,14 @@ describe('parseConfig — Discord', () => {
     expect(redacted['DISCORD_ALLOWED_GUILDS_JSON']).toBe('[{"guildId":"123","enabled":true}]');
     expect(redacted['TELEGRAM_SOURCE_BOT_TOKEN']).toBe('[REDACTED]');
     expect(redacted['TELEGRAM_SOURCE_ALLOWED_CHATS_JSON']).toBe('[{"chatId":"-100","enabled":true}]');
+  });
+
+  it('redacts Reddit client secret', () => {
+    const redacted = redactEnv({
+      REDDIT_CLIENT_SECRET: 'reddit-secret-value',
+      REDDIT_CLIENT_ID: 'public-client-id',
+    });
+    expect(redacted['REDDIT_CLIENT_SECRET']).toBe('[REDACTED]');
+    expect(redacted['REDDIT_CLIENT_ID']).toBe('public-client-id');
   });
 });

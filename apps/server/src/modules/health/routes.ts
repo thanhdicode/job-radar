@@ -9,6 +9,7 @@ import type { BridgeRouteContext } from '../bridge/bridge-routes.js';
 import type { DashboardApiContext } from '../dashboard/dashboard-api.js';
 import type { EnrichmentService } from '../enrichment/enrichment-service.js';
 import type { FbBrowserConnector } from '../connectors/facebook-browser/fb-browser-connector.js';
+import type { FeedbackService } from '../feedback/feedback-service.js';
 
 /** A connector that can report its own health. */
 export interface ConnectorHealthProvider {
@@ -40,7 +41,10 @@ export interface AppContext {
   enrichmentService?: EnrichmentService;
   /** Facebook browser crawler connector (webhook receiver). */
   fbBrowserConnector?: FbBrowserConnector;
+  /** Scoring feedback service (user actions on scored opportunities). */
+  feedbackService?: FeedbackService;
   /** Registered connectors that contribute to /health/connectors. */
+  allowedOrigins?: string[];
   connectors?: ReadonlyMap<string, ConnectorHealthProvider>;
 }
 

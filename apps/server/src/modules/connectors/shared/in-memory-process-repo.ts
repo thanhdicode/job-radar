@@ -32,12 +32,14 @@ export class InMemoryProcessRepo implements ProcessRepository {
     observation: NormalizedObservation;
     score: FastScoreResult;
     shouldNotify: boolean;
+    dedupMergeWindowSeconds?: number;
   }): Promise<{
     observationId: string;
     opportunityId: string;
     isNewObservation: boolean;
     notificationCreated: boolean;
     notificationId: string | null;
+    merged?: boolean;
   }> {
     const eventId = params.observation.sourceEventId;
     const isNewObservation = !this.seenEventIds.has(eventId);

@@ -11,7 +11,9 @@ import type {
 } from '@job-radar/contracts';
 import { normalizeEvent } from './normalizer.js';
 import { scoreObservation } from './scoring.js';
+import { computeCanonicalDedupKey } from './dedup-key.js';
 import type { DedupEngine } from './dedup.js';
+import type { NearDedupEngine } from './near-dedup.js';
 
 export interface HistogramPort {
   observe(value: number): void;
@@ -37,12 +39,16 @@ export interface ProcessRepository {
     observation: NormalizedObservation;
     score: FastScoreResult;
     shouldNotify: boolean;
+    /** Cross-source merge window (seconds). */
+    dedupMergeWindowSeconds?: number;
   }): Promise<{
     observationId: string;
     opportunityId: string;
     isNewObservation: boolean;
     notificationCreated: boolean;
     notificationId: string | null;
+    /** True when attached to an existing cross-source opportunity. */
+    merged?: boolean;
   }>;
   updateNotificationResult(notificationId: string, receipt: NotificationReceipt): Promise<void>;
   markNotificationSending(notificationId: string): Promise<void>;
@@ -51,11 +57,14 @@ export interface ProcessRepository {
 export interface ProcessDeps {
   repo: ProcessRepository;
   dedup: DedupEngine;
+  nearDedup?: NearDedupEngine;
   notifier: NotificationDispatcher;
   clock: Clock;
   metrics?: HotPathMetricsPort;
   workspaceId: string;
   alertMaxAgeSeconds?: number;
+  /** Cross-source merge window in seconds (default 30 days). */
+  dedupMergeWindowSeconds?: number;
 }
 
 function buildIntent(
@@ -96,12 +105,24 @@ export async function processOpportunity(
   raw: RawOpportunityEvent,
   deps: ProcessDeps,
 ): Promise<ProcessResult> {
-  const { repo, dedup, notifier, clock, metrics, workspaceId, alertMaxAgeSeconds } = deps;
+  const { repo, dedup, nearDedup, notifier, clock, metrics, workspaceId, alertMaxAgeSeconds } = deps;
   const connectorReceivedAt = new Date(raw.connectorReceivedAt);
 
   // 1. Validate / normalize
   const observation = normalizeEvent(raw);
   const normalizedAt = clock.now();
+
+  // 1b. Cross-source canonical key — same job on multiple boards collapses to one lead.
+  const company =
+    raw.author?.displayName ?? raw.author?.platformId ?? undefined;
+  const titleOrText = raw.content.title ?? observation.textNormalized;
+  const dedupKey = computeCanonicalDedupKey(company, titleOrText);
+  if (dedupKey !== null) {
+    observation.metadata['dedupKey'] = dedupKey;
+    if (raw.author?.displayName || raw.author?.platformId) {
+      observation.metadata['dedupCompany'] = company as string;
+    }
+  }
 
   // 2. Score (FastScore — deterministic, no LLM)
   const scoreStart = clock.hrtimeMs();
@@ -115,6 +136,23 @@ export async function processOpportunity(
   void dedup;
   const dedupedAt = clock.now();
 
+  // 3b. Near-dedup check (Simhash)
+  if (nearDedup) {
+    const isNearDup = nearDedup.addText(observation.textSearch);
+    if (isNearDup) {
+      if (metrics) {
+        metrics.duplicateObservations.inc();
+      }
+      return {
+        outcome: 'DUPLICATE_OBSERVATION',
+        observation,
+        opportunityId: '',
+        score,
+        timestamps: { connectorReceivedAt, normalizedAt, fastScoredAt, dedupedAt, persistedAt: clock.now() },
+      };
+    }
+  }
+
   // 4. DB transaction: observation + score + optional notification intent
   const dbStart = clock.hrtimeMs();
   const shouldNotify = !score.suppressed;
@@ -123,6 +161,9 @@ export async function processOpportunity(
     observation,
     score,
     shouldNotify,
+    ...(deps.dedupMergeWindowSeconds !== undefined
+      ? { dedupMergeWindowSeconds: deps.dedupMergeWindowSeconds }
+      : {}),
   });
   const persistedAt = clock.now();
   if (metrics) {
