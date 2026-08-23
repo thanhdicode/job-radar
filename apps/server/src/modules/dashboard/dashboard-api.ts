@@ -417,15 +417,42 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
 
   app.get('/api/events/stream', async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requireAuth(req, reply, ctx)) return;
-    reply.raw.writeHead(200, {
+    const raw = reply.raw;
+    raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
     });
-    // Send a heartbeat every 15 seconds
+
+    let lastSeenIso = new Date().toISOString();
+    const send = (event: string, data: unknown): void => {
+      raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    send('hello', { ok: true });
+
+    // Emit a 'leads' event whenever new opportunities land after connection.
+    // Single-VM deployment keeps this DB-poll design simple and correct.
     const interval = setInterval(() => {
-      reply.raw.write('event: ping\ndata: {}\n\n');
-    }, 15000);
+      void (async () => {
+        try {
+          const res = await ctx.pool.query(
+            `SELECT count(*)::int AS c FROM opportunities
+              WHERE workspace_id = $1 AND created_at > $2`,
+            [ctx.workspaceId, lastSeenIso],
+          );
+          const newCount: number = res.rows[0]?.c ?? 0;
+          if (newCount > 0) {
+            lastSeenIso = new Date().toISOString();
+            send('leads', { newCount });
+          } else {
+            send('ping', {});
+          }
+        } catch {
+          send('ping', {});
+        }
+      })();
+    }, 10000);
+
     req.raw.on('close', () => {
       clearInterval(interval);
     });

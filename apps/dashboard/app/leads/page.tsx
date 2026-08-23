@@ -57,6 +57,26 @@ function LeadsContent() {
   const [sort, setSort] = useState<'' | 'score' | 'band'>((searchParams.get('sort') as 'score' | 'band') ?? '');
   const page = Math.max(1, Number(searchParams.get('page') ?? 1));
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [freshCount, setFreshCount] = useState(0);
+
+  // Live updates: SSE pushes 'leads' events when new opportunities land.
+  // A banner appears — user clicks to load, current filters/page stay intact.
+  useEffect(() => {
+    const es = new EventSource('/api/events/stream');
+    const onLeads = (e: MessageEvent): void => {
+      try {
+        const data = JSON.parse(e.data) as { newCount?: number };
+        if ((data.newCount ?? 0) > 0) setFreshCount((c) => c + (data.newCount ?? 0));
+      } catch {
+        /* ignore malformed frames */
+      }
+    };
+    es.addEventListener('leads', onLeads as EventListener);
+    return () => {
+      es.removeEventListener('leads', onLeads as EventListener);
+      es.close();
+    };
+  }, []);
 
   // Debounced search: auto-apply 400ms after typing stops.
   useEffect(() => {
@@ -88,6 +108,7 @@ function LeadsContent() {
 
   useEffect(() => {
     void load();
+    setFreshCount(0);
   }, [load]);
 
   const updateUrl = (patch: Record<string, string | number>) => {
@@ -106,6 +127,24 @@ function LeadsContent() {
   return (
     <Shell title="Opportunity Feed" subtitle="Normalized real-time stream across all monitored platforms">
       <div className="space-y-4">
+        {/* Live new-leads banner — appears without any reload */}
+        {freshCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (page !== 1) updateUrl({ page: 1 });
+              else void load();
+            }}
+            className="w-full flex items-center justify-center gap-2 py-2 rounded-card border border-accent/40 bg-accent/10 text-xs font-mono text-accent hover:bg-accent/20 transition-colors animate-fade-slide-in"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
+            </span>
+            {freshCount} lead mới vừa về — bấm để tải
+          </button>
+        ) : null}
+
         {/* Command Filter Bar */}
         <div className="bg-bg-surface p-3 rounded-card border border-border flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-2 min-w-[130px]">
