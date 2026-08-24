@@ -362,6 +362,26 @@ export class OpportunityRepository {
     );
   }
 
+  /**
+   * Close out notifications stranded in SENDING (e.g. the result write failed
+   * after a successful/failed dispatch). Called periodically by the server;
+   * there is no external queue worker in the single-VM deployment.
+   */
+  async reapStuckSendingNotifications(olderThanSeconds: number): Promise<number> {
+    const res = await this.pool.query(
+      `UPDATE notifications
+          SET status = 'FAILED',
+              last_error_code = 'SEND_TIMEOUT',
+              last_error_message = 'stranded in SENDING past reaper threshold',
+              updated_at = now()
+        WHERE status = 'SENDING'
+          AND telegram_request_started_at < now() - make_interval(secs => $1)
+        RETURNING id`,
+      [olderThanSeconds],
+    );
+    return res.rowCount ?? 0;
+  }
+
   async getNotification(notificationId: string): Promise<NotificationRow | null> {
     const { rows } = await this.pool.query(
       `SELECT id, opportunity_id, status, external_chat_id, external_message_id FROM notifications WHERE id = $1`,

@@ -239,7 +239,20 @@ export async function processOpportunity(
   await repo.markNotificationSending(ingestion.notificationId);
   const telegramRequestStartedAt = clock.now();
   const tgStart = clock.hrtimeMs();
-  const receipt = await notifier.send(intent);
+  let receipt: NotificationReceipt;
+  try {
+    receipt = await notifier.send(intent);
+  } catch (err) {
+    // A dispatcher must return FAILED receipts, but a throwing one must never
+    // strand the intent in SENDING — synthesize the receipt and persist it.
+    receipt = {
+      status: 'FAILED',
+      errorCode: err instanceof Error ? err.name : 'UNKNOWN',
+      errorMessage: err instanceof Error ? err.message : String(err),
+      telegramRequestStartedAt,
+      telegramAcceptedAt: clock.now(),
+    };
+  }
   const telegramAcceptedAt = clock.now();
   if (metrics) {
     metrics.telegramSendDuration.observe((clock.hrtimeMs() - tgStart) / 1000);

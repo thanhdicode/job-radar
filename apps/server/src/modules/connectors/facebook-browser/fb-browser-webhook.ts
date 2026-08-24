@@ -16,7 +16,16 @@ export function registerFbBrowserWebhookRoute(
     logger: Logger;
   },
 ): void {
-  app.post('/api/internal/fb-event', async (req: FastifyRequest, reply: FastifyReply) => {
+  // Crawler bursts can exceed the GLOBAL 100/min limiter; this route is
+  // internal (crawler → server) and schema-validated per payload.
+  app.post(
+    '/api/internal/fb-event',
+    {
+      config: {
+        rateLimit: { max: 600, timeWindow: '1 minute' },
+      },
+    },
+    async (req: FastifyRequest, reply: FastifyReply) => {
     const { connector, logger } = opts;
 
     if (!req.body || typeof req.body !== 'object') {
@@ -50,5 +59,6 @@ export function registerFbBrowserWebhookRoute(
       reply.code(500);
       return { error: 'internal_error', message: msg };
     }
-  });
+    },
+  );
 }

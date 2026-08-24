@@ -24,7 +24,17 @@ export function registerTelegramSourceWebhookRoute(
     ? `/webhooks/telegram-source/${opts.webhookPathSecret}`
     : '/webhooks/telegram-source';
 
-  app.post(pathSecret, async (req: FastifyRequest, reply: FastifyReply) => {
+  // High-volume community feed: the GLOBAL 100/min limiter would 429 mid-stream
+  // once a busy supergroup passes ~100 updates/min. All requests here are
+  // already authenticated via X-Telegram-Bot-Api-Secret-Token.
+  app.post(
+    pathSecret,
+    {
+      config: {
+        rateLimit: { max: 600, timeWindow: '1 minute' },
+      },
+    },
+    async (req: FastifyRequest, reply: FastifyReply) => {
     if (opts.webhookSecret) {
       const headerSecret = req.headers['x-telegram-bot-api-secret-token'] as string | undefined;
       if (headerSecret !== opts.webhookSecret) {
@@ -43,5 +53,6 @@ export function registerTelegramSourceWebhookRoute(
     // The connector records schema failures via metrics/health internally.
     opts.connector.ingest(req.body);
     reply.code(200).send({ ok: true });
-  });
+    },
+  );
 }

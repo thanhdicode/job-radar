@@ -202,6 +202,20 @@ async function main(): Promise<void> {
   await app.listen({ port, host });
   logger.info({ port, host, threadsEnabled: config.threads.enabled, atsEnabled: config.ats.enabled }, 'job-radar server listening');
 
+  // Periodic reaper: notifications whose result write failed after dispatch
+  // would otherwise strand in SENDING forever (no external worker exists).
+  const reapStuckSending = setInterval(() => {
+    void repo
+      .reapStuckSendingNotifications(300)
+      .then((count) => {
+        if (count > 0) logger.warn({ count }, 'reaped stuck SENDING notifications');
+      })
+      .catch((err: unknown) => {
+        logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'sending-reaper failed');
+      });
+  }, 60_000);
+  reapStuckSending.unref();
+
   const shutdown = async (signal: string): Promise<void> => {
     logger.info({ signal }, 'shutting down');
     if (threadsRuntime) await threadsRuntime.stop(signal).catch((err) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'threads connector shutdown error'));
