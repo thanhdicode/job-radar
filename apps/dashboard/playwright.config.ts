@@ -20,15 +20,18 @@ try {
 /**
  * OpenJob dashboard E2E suite.
  *
- * Boots the REAL stack: Fastify API (port 4000, reads repo .env via
+ * Boots the REAL stack: Fastify API (port 4010, reads repo .env via
  * loadLocalEnv) + Next.js dev server (port 3001) with same-origin rewrites
- * to the API — mirroring the production Caddy layout.
+ * to the API — mirroring the production Caddy layout. Port 4010 (not 4000):
+ * local machines commonly run unrelated tooling on 4000 and a squatter
+ * silently breaks every API call through the rewrites.
  *
  * Run: pnpm --filter @openjob/dashboard test:e2e
  * Requires: postgres + valkey up (docker compose up -d postgres valkey)
  */
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   timeout: 90_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
@@ -42,12 +45,12 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @openjob/server exec tsx src/server.ts',
-      port: 4000,
+      port: 4010,
       reuseExistingServer: true,
       timeout: 60_000,
       cwd: '../..',
       env: {
-        PORT: '4000',
+        PORT: '4010',
         NODE_ENV: 'development',
       },
     },
@@ -57,7 +60,7 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 90_000,
       env: {
-        NEXT_API_REWRITE_TARGET: 'http://127.0.0.1:4000',
+        NEXT_API_REWRITE_TARGET: 'http://127.0.0.1:4010',
         NEXT_TELEMETRY_DISABLED: '1',
       },
     },
