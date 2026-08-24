@@ -177,7 +177,7 @@ export class OpportunityRepository {
             canonical_text, fingerprint_near, first_published_at, first_detected_at, last_observed_at,
             dedup_key, source_refs)
        VALUES ($1, 'NEW', $2, $3, $4, $5, $6, $7, $7, $8::text,
-         CASE WHEN $8::text IS NOT NULL THEN $9::jsonb ELSE '[]'::jsonb END)
+         COALESCE($9::jsonb, '[]'::jsonb))
        ON CONFLICT (workspace_id, fingerprint_near)
        DO UPDATE SET last_observed_at = now(), updated_at = now()
        RETURNING id, (xmax = 0) AS was_inserted`,

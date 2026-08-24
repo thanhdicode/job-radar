@@ -3,7 +3,7 @@ import { ExactDedupEngine, SystemClock, processOpportunity } from '@job-radar/co
 import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
 import { AtsClient } from '../../src/modules/connectors/ats/ats-client.js';
-import { mapAtsJobToRawEvent } from '../../src/modules/connectors/ats/ats-mapper.js';
+import { mapAtsJobToRawEvent, ATS_SOURCE_ID } from '../../src/modules/connectors/ats/ats-mapper.js';
 import type { AtsJob, AtsCompany } from '../../src/modules/connectors/ats/ats-types.js';
 
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
@@ -48,7 +48,7 @@ describe('ATS-E2E: ATS Connector Integration with FastScore and Process Pipeline
 
     const rawEvent = mapAtsJobToRawEvent(job, company);
     expect(rawEvent.connectorType).toBe('ats');
-    expect(rawEvent.sourceId).toBe('ats');
+    expect(rawEvent.sourceId).toBe(ATS_SOURCE_ID);
     expect(rawEvent.content.canonicalUrl).toBe(job.url);
 
     const result = await processOpportunity(rawEvent, {
