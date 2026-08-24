@@ -1,8 +1,21 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import type { Logger } from '@job-radar/observability';
+
+const LEADS_QUERY_SCHEMA = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  band: z.string().trim().min(1).max(20).optional(),
+  source: z.string().trim().min(1).max(40).optional(),
+  status: z.string().trim().min(1).max(20).optional(),
+  q: z.string().trim().min(1).max(200).optional(),
+  sort: z.enum(['newest', 'score', 'band']).default('newest'),
+});
+
+const UUID_ID_SCHEMA = z.object({ id: z.string().uuid() });
 
 const scrypt = promisify(scryptCb) as (
   password: string,
@@ -236,42 +249,37 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
   app.get('/api/leads', async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requireAuth(req, reply, ctx)) return;
     try {
-      const query = req.query as {
-        page?: string;
-        limit?: string;
-        band?: string;
-        source?: string;
-        status?: string;
-        q?: string;
-        sort?: string;
-      };
-      const page = Math.max(1, Number(query.page ?? 1));
-      const limit = Math.min(100, Math.max(1, Number(query.limit ?? 20)));
+      const parsedQuery = LEADS_QUERY_SCHEMA.safeParse(req.query ?? {});
+      if (!parsedQuery.success) {
+        reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid query parameters' } });
+        return;
+      }
+      const { page, limit, band, source, status, q, sort } = parsedQuery.data;
       const offset = (page - 1) * limit;
-      const sort =
-        query.sort === 'score' || query.sort === 'band' ? query.sort : 'newest';
 
       const conditions: string[] = ['workspace_id = $1'];
       const params: unknown[] = [ctx.workspaceId];
       let paramIdx = 2;
 
-      if (query.band) {
+      if (band) {
         conditions.push(`current_band = $${paramIdx++}`);
-        params.push(query.band);
+        params.push(band);
       }
-      if (query.source) {
+      if (source) {
         conditions.push(`EXISTS (
           SELECT 1 FROM observations o WHERE o.opportunity_id = opportunities.id
           AND o.connector_type = $${paramIdx++})`);
-        params.push(query.source);
+        params.push(source);
       }
-      if (query.status) {
+      if (status) {
         conditions.push(`status = $${paramIdx++}`);
-        params.push(query.status);
+        params.push(status);
       }
-      if (query.q) {
-        conditions.push(`canonical_text ILIKE $${paramIdx++}`);
-        params.push(`%${query.q}%`);
+      if (q) {
+        // Escape LIKE wildcards so % / _ in user input stay literal.
+        const pattern = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+        conditions.push(`canonical_text ILIKE $${paramIdx++} ESCAPE '\\'`);
+        params.push(pattern);
       }
 
       const where = conditions.join(' AND ');
@@ -320,7 +328,12 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
   app.get('/api/leads/:id', async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requireAuth(req, reply, ctx)) return;
     try {
-      const { id } = req.params as { id: string };
+      const parsedId = UUID_ID_SCHEMA.safeParse(req.params);
+      if (!parsedId.success) {
+        reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid lead id' } });
+        return;
+      }
+      const { id } = parsedId.data;
       const oppRes = await ctx.pool.query(
         `SELECT * FROM opportunities WHERE id = $1 AND workspace_id = $2`,
         [id, ctx.workspaceId],
@@ -391,7 +404,14 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
   app.get('/api/analytics', async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requireAuth(req, reply, ctx)) return;
     try {
-      const days = Math.min(90, Math.max(1, Number((req.query as { days?: string }).days ?? 30)));
+      const parsedDays = z.coerce.number().int().min(1).max(90).default(30).safeParse(
+        (req.query as { days?: string } | undefined)?.days,
+      );
+      if (!parsedDays.success) {
+        reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid days parameter' } });
+        return;
+      }
+      const days = parsedDays.data;
       // Funnel
       const funnel = await ctx.pool.query(
         `SELECT
