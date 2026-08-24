@@ -105,8 +105,11 @@ export interface NotificationIntent {
   opportunity_id: string;
   channel: string | null;
   status: string | null;
-  sent_at: string | null;
-  error: string | null;
+  external_chat_id: string | null;
+  external_message_id: string | null;
+  attempt_count: number | null;
+  last_error_message: string | null;
+  telegram_accepted_at: string | null;
   created_at: string | null;
   [key: string]: unknown;
 }

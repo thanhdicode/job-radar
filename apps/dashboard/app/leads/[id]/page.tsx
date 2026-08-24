@@ -220,7 +220,7 @@ function LeadDetailContent() {
                                   {n.status ?? '—'}
                                 </Badge>
                               </td>
-                              <td className="py-2 px-3 text-fg-muted font-mono"><RelativeTime value={n.sent_at ?? n.created_at} tick={false} /></td>
+                              <td className="py-2 px-3 text-fg-muted font-mono"><RelativeTime value={n.telegram_accepted_at ?? n.created_at} tick={false} /></td>
                             </tr>
                           ))}
                         </tbody>
