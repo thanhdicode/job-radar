@@ -1,10 +1,10 @@
-# Job Radar agent instructions
+# OpenJob agent instructions
 
 ## Project facts
 
 - pnpm workspace; Node.js `>=24 <25`; TypeScript strict.
 - Backend: `apps/server/` (Fastify). Dashboard: `apps/dashboard/` (Next.js).
-- Shared packages live in `packages/`; specifications in `docs/`; infrastructure in `infra/`.
+- Shared packages live in `packages/` (`@openjob/*`); specifications in `docs/`; infrastructure in `infra/`.
 - Critical path: connector → normalize event → deterministic score → dedup → transactional processing → Telegram dispatch. Do not add an LLM to the alert hot path.
 
 ## Working loop

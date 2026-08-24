@@ -1,11 +1,64 @@
 # Changelog
 
-All notable changes to JobRadar will be documented in this file.
+All notable changes to OpenJob will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed — rebrand to OpenJob
+- Full product rename Job Radar → **OpenJob**: workspace packages
+  `@openjob/*`, compose project/volumes, Prometheus metrics + alert names,
+  Grafana dashboard, session cookie, X rule namespace, docs entry points.
+  Dev compose credentials are now `openjob`/`openjob_dev` (fresh volumes;
+  old `job-radar_*` volumes are orphaned and can be pruned).
+- README rewritten (EN + VI) around the verified benchmark table; new
+  STATUS.md gives an honest capability snapshot.
+
+### Added
+- Near-duplicate (Simhash) engine now wired into ingestion for events
+  without a canonical company/title key.
+- Scoring feedback loop completed end-to-end: Postgres-backed feedback
+  store, per-category weight adjustments refreshed every 5 minutes and
+  applied through `scoreObservation`.
+- Enrichment runner: BullMQ queue on Valkey with a 30 s scheduler feeding
+  recently-alerted leads to the (opt-in) AI provider; Telegram messages are
+  edited in place via the new optional `NotificationDispatcher.editMessageText`.
+- SENDING-reaper: notifications whose delivery result write failed are
+  closed out by an in-server sweep instead of stranding forever.
+- Playwright global setup warms dev compilation before E2E runs.
+- CI: integration job now runs against real Postgres/Valkey service
+  containers and builds workspace packages first.
+
+### Fixed
+- Hot path dropped every authored event without a canonical URL: cross-source
+  dedup inserted NULL into `source_refs` (NOT NULL) — all Telegram/Discord
+  community alerts were silently lost. Regression-covered (CORE-05).
+- Cross-source merge race: concurrent same-job posts from different boards
+  could violate the dedup partial unique index and lose one event;
+  transaction-scoped advisory lock serializes merges.
+- Dashboard API queried non-existent `notification_intents` table /
+  `telegram_message_id` column — `/api/overview` and `/api/leads/:id`
+  returned 500 on every call.
+- BUYER_INTENT keyword table contained supply-side phrases ("nhận làm web",
+  bare "freelance", "tìm việc") that let job-seeker posts pass hard
+  negatives; removed and replaced with missing English demand phrasing.
+- Admin login upgraded from unsalted SHA-256 to salted scrypt with
+  constant-time comparison and degenerate-parameter rejection.
+- Client auth bypass: a transient backend error unlocked the dashboard UI
+  outside demo mode.
+- New-lead banner never dismissed when clicked while already on page 1
+  (the failing SSE E2E case).
+- Global rate limit no longer throttles high-volume source webhooks
+  (per-route limits); LIKE wildcards escaped in dashboard search.
+
+### Removed
+- Orphaned root-level dashboard copy, IDE agent configs, research scratch
+  data, fb-crawler debug artifacts, duplicate backup scripts, empty tests/
+  skeleton, assertion-less debug spec.
+- `.env.production.example` is now tracked (was silently swallowed by a
+  `.env.*` ignore rule).
 
 ### Added
 - Initial open-source release with Phase 0 core functionality

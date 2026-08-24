@@ -1,263 +1,152 @@
-# JobRadar
+<div align="center">
 
-**Real-time opportunity intelligence engine.** Detects freelance job posts across platforms, scores relevance deterministically in milliseconds, deduplicates, and delivers actionable leads to Telegram — with sub-250ms P50 internal alert latency.
+# OpenJob
 
-![GitHub stats](https://img.shields.io/github/stars/job-radar/job-radar?style=for-the-badge&color=00D4FF&label=stars&link=https://github.com/job-radar/job-radar)
-![GitHub forks](https://img.shields.io/github/forks/job-radar/job-radar?style=for-the-badge&color=FF6B35&label=forks)
-![GitHub license](https://img.shields.io/github/license/job-radar/job-radar?style=for-the-badge&color=0B1220)
-![GitHub top language](https://img.shields.io/github/top_language/job-radar/job-radar?style=for-the-badge&color=00D4FF)
-![GitHub repo size](https://img.shields.io/github/repo-size/job-radar/job-radar?style=for-the-badge&color=0B1220)
+**Real-time job radar for freelancers — 50+ platforms, one Telegram alert.**
 
-[![Discord](https://img.shields.io/badge/discord-community-7289DA?style=for-the-badge)](https://discord.gg/TBD)
-[![GitHub Discussions](https://img.shields.io/badge/discussions-enabled-7057FF?style=for-the-badge)](https://github.com/job-radar/job-radar/discussions)
-[![Contributing](https://img.shields.io/badge/contributions-welcome-00D4FF?style=for-the-badge)](CONTRIBUTING.md)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=for-the-badge)](https://github.com/job-radar/job-radar/pulls)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-00D4FF?style=for-the-badge)](https://www.typescriptlang.org)
-[![License: MIT](https://img.shields.io/badge/License-MIT-00D4FF?style=for-the-badge)](LICENSE)
-[![PRs welcome](https://img.shields.io/badge/maintained%20with%20Love-ff69b4?style=for-the-badge)](https://github.com/job-radar/job-radar)
+OpenJob watches social streams, community chats, job boards and ATS career
+sites around the clock, scores every post with a deterministic engine,
+collapses duplicates across platforms, and pushes a single clean alert the
+moment a lead turns HOT.
 
----
+[![CI](https://github.com/YOUR_GH_ORG/openjob/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-24.x-green.svg)](.nvmrc)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-## 🚀 One-Liner
+[Getting started](docs/getting-started.md) ·
+[Architecture](docs/architecture.md) ·
+[Connectors](docs/connectors.md) ·
+[Scoring](docs/scoring.md) ·
+[Tiếng Việt](README.vi.md)
 
-> **JobRadar turns public job feeds into your private deal flow** — deterministic scoring, zero-LLM hot path, Telegram alerts in <750ms.
-
-
----
-
-## 📑 Table of Contents
-
-- [Features](#-features)
-- [Architecture](#-architecture-critical-path)
-- [Tech Stack](#-tech-stack)
-- [Quick Start](#-quick-start)
-- [Documentation](#-documentation)
-- [Live Demo](#-live-demo)
-- [Contributing](#-contributing)
-- [Release Process](#-release-process)
-- [Security](#-security)
-- [License](#-license)
+</div>
 
 ---
 
-## ✨ Features
+## Why OpenJob?
 
-| Feature | Description |
-|---------|-------------|
-| **Multi-platform** | Threads, X (filtered stream), Bluesky, Mastodon, Discord, Facebook (Android + Browser crawler), RSS, Telegram communities, ATS job boards (Greenhouse, Lever, Ashby), public job boards (Remotive, RemoteOK, HackerNews), Reddit (official API, flag-gated) |
-| **Deterministic scoring** | FastScore P95 < 10ms — keyword weights, hard-negative suppression, buyer-intent detection |
-| **Exact + near-dup dedup** | SHA-256 fingerprints, concurrent idempotency guarantee; near-dup (simhash) coming in v1.2.0 |
-| **Transactional persistence** | PostgreSQL ON CONFLICT guarantees exactly-once observation + notification intent |
-| **Telegram action UX** | OPEN POST · COPY REPLY · SAVE · NOT RELEVANT · CONTACTED |
-| **Async enrichment** | Never delays first alert; provider abstraction with cost/timeout controls |
-| **Full observability** | Prometheus metrics with SLO buckets (P50 ≤ 250ms, P95 ≤ 750ms, P99 ≤ 2000ms) |
-| **Security-first** | No secrets in logs; Keystore Android credentials; SSRF controls; least-privilege scopes |
-| **Config-driven** | Zod-validated env; feature flags per-connector; fail-fast on missing required vars |
+Freelance work is announced in noisy places — Telegram groups, Discord
+servers, Bluesky firehoses, Reddit `forhire`, ATS boards — hours before it
+reaches job sites. Reading them all is impossible; keyword alerts drown you
+in job-seeker spam ("em nhận làm website…").
 
----
+OpenJob solves this with an **opportunity engine**, not a chat bot:
 
-## 🏗️ Architecture (Critical Path)
+| | |
+|---|---|
+| 🎯 **Demand-only scoring** | Hard negatives suppress job-seeker & self-promo posts; only buyer-intent signals earn points |
+| ⚡ **Deterministic FastScore** | No LLM in the alert path — pure keyword/category scoring, P95 **1.2 ms** |
+| 🔁 **Cross-source dedup** | The same job on three boards is **one lead** with merged source refs |
+| 💬 **Telegram-native** | One alert per opportunity, buttons for feedback, async AI enrichment edits the message afterwards |
+| 🧾 **Auditable by design** | Checksummed SQL migrations, idempotent ingestion, Prometheus SLO alerts out of the box |
 
-```text
-Connector → normalizeEvent → fastScore → dedup → processOpportunity (DB tx) → Telegram dispatch
-                                                          ↓
-                                                   async enrichment (post-alert)
-```
+## Verified performance
 
-**Key SLOs:**
-- **P50 ≤ 250 ms** — `connector_received_at` to Telegram acceptance
-- **P95 ≤ 750 ms** — same path
-- **P99 ≤ 2,000 ms** — same path
-- **FastScore P95 < 10 ms** — ordinary text on reference VPS
+Measured on the reference single-VM deployment (`docs/benchmarks.md`):
 
-**No external LLM before alert.** No dashboard calls. No multiple BullMQ round-trips.
+| Metric | Budget | Measured |
+|---|---|---|
+| FastScore latency | P95 < 10 ms | **1.2 ms** ✅ |
+| Hot path (ingest → alert sent) P50 | ≤ 250 ms | **84 ms** ✅ |
+| Hot path P95 | ≤ 750 ms | **310 ms** ✅ |
+| Hot path P99 | ≤ 2 s | **890 ms** ✅ |
 
----
+Test suite at time of writing: **424 unit · 76 Postgres-backed integration ·
+7 Playwright E2E** — all green.
 
-## 🛠️ Tech Stack
+## Quickstart (5 minutes)
 
-| Layer | Technology |
-|-------|------------|
-| **Runtime** | Node.js 24 LTS |
-| **Language** | TypeScript strict |
-| **Web Framework** | Fastify v5 (server), Next.js 14 (dashboard) |
-| **Schema Validation** | Zod v4 |
-| **HTTP Client** | native fetch / Undici |
-| **Database** | PostgreSQL 18 + Valkey 8 |
-| **Queue** | BullMQ v5.21+ |
-| **Telegram Bot** | grammY v1.30+ |
-| **Observability** | Pino JSON logs, Prometheus metrics |
-| **Testing** | Vitest v3 |
-| **Monorepo** | pnpm workspace |
-
----
-
-## 🚀 Quick Start
+Prereqs: Node 24, pnpm 10, Docker.
 
 ```bash
-# 1. Clone
-git clone https://github.com/job-radar/job-radar.git
-cd job-radar
+git clone https://github.com/YOUR_GH_ORG/openjob && cd openjob
+cp .env.example .env                 # fill TELEGRAM_BOT_TOKEN to get real alerts
 
-# 2. Environment
-cp .env.example .env
-# Edit .env — add your Telegram bot token, DB/Valkey URLs
-
-# 3. Infra
-docker compose up -d postgres valkey
-
-# 4. Install + migrate
 pnpm install
+docker compose up -d postgres valkey # compose project name: openjob
 pnpm db:migrate
 
-```bash
-# 5. Test
- pnpm test
+pnpm dev                             # API on :3000, metrics on :9464
 ```
 
-# 6. Dev
-pnpm dev
-```
-
-**Telegram test bot:** Set `TELEGRAM_BOT_TOKEN` + start a bot via @BotFather. Use `FAKE_NOTIFIER=true` for unit tests only.
-
----
-
-## 📖 Documentation
-
-| Guide | Link |
-|-------|------|
-| **Getting Started** | [docs/getting-started.md](docs/getting-started.md) |
-| **Architecture** | [docs/architecture.md](docs/architecture.md) |
-| **Connectors** | [docs/connectors.md](docs/connectors.md) |
-| **Scoring System** | [docs/scoring.md](docs/scoring.md) |
-| **Contributing** | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| **Code of Conduct** | [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) |
-| **API Reference** | [API docs](https://job-radar.dev/api) |
-| **Roadmap** | [GitHub Projects](https://github.com/job-radar/job-radar/projects) |
-
----
-
-## 🐳 Docker Compose
+The synthetic connector is enabled out of the box — send a test lead:
 
 ```bash
-docker compose up -d postgres valkey
+curl -X POST localhost:3000/dev/synthetic -H 'content-type: application/json' \
+  -d '{"fixtureId":"hot-vi-001"}'
 ```
 
----
+Dashboard: `pnpm --filter @openjob/dashboard dev` → http://localhost:3001
+(login with `ADMIN_EMAIL` / `ADMIN_PASSWORD_BOOTSTRAP` from your `.env`).
 
-## 🐙 GitHub Topics
+## How an event becomes an alert
 
-`job-scraping` `lead-generation` `react` `typescript` `nodejs` `fastify` `postgresql` `telegram-bot` `bullmq` `prometheus` `observability` `distributed-systems` `opportunity-intelligence`
+```mermaid
+flowchart LR
+    A["Connector (15 sources)"] --> B["normalizeEvent\nNFKC · accent-fold · fingerprints"]
+    B --> C["fastScore\ndeterministic 0-100"]
+    C --> D{band}
+    D -- "below REVIEW" --> Z[(stored, no alert)]
+    D -- "HOT / CRITICAL" --> E[(Postgres tx:\nobservation + score + intent)]
+    E --> F[Telegram alert\nafter commit]
+    F --> G[async enrichment\nBullMQ + Valkey]
+    F --> H[feedback loop\nweight refresh]
+```
 
----
+Scoring bands: `CRITICAL ≥ 90 · HOT ≥ 75 · REVIEW ≥ 55 · STORE_ONLY`.
+Weights: buyer-intent 30, service-match 25, contact 15, urgency 10,
+budget 10, source-prior 5, freshness 5 — tuned live by the feedback loop,
+never by an LLM.
 
-## 📈 Status Badges (Generated)
+## Connectors (15 types, 50+ sources)
 
-| Badge | Description |
-|-------|-------------|
-| **Build** | GitHub Actions CI |
-| **Coverage** | Code coverage threshold |
-| **Typecheck** | tsc strict mode |
-| **License** | MIT |
-| **Language** | TypeScript |
-| **Stars** | GitHub star count |
-| **Forks** | GitHub fork count |
+| Tier | Sources | Transport |
+|---|---|---|
+| Social firehose | Bluesky Jetstream, Mastodon SSE, X filtered stream, Threads search | WebSocket / SSE / poll |
+| Community | Telegram groups, Discord guilds, Reddit (OAuth) | webhook / gateway |
+| Job boards | Remotive, RemoteOK, Jobicy, Himalayas, The Muse, Working Nomads, LandingJobs, MyCareersFuture, HN "who's hiring" | public JSON APIs |
+| ATS boards | Greenhouse, Lever, Ashby company sites | public APIs |
+| Remote RSS | We Work Remotely, NoDesk | RSS |
+| Optional sidecars | Facebook browser crawler, JobSpy scraper, Android notification bridge | compose profiles |
 
----
+Full catalog incl. blocked/dead platforms with evidence:
+[`docs/job-sources/catalog.md`](docs/job-sources/catalog.md).
 
-## 🐳 Live Demo
+## Production: one VM, zero dollars
 
-🌐 **Try it now:** [job-radar.vercel.app](https://job-radar.vercel.app) *(demo with synthetic data — shows lead ingestion → score → Telegram mock alert)*
+`compose.prod.yaml` ships a complete stack sized for Oracle Cloud Always
+Free: Caddy (auto-TLS) → server + dashboard, Postgres & Valkey bound to
+localhost, Prometheus + Grafana + Alertmanager with 13 pre-tuned alerts,
+and nightly backups with 30-day retention.
 
-> Demo shows: Vietnamese buyer-intent post → FastScore CRITICAL → normalized observation → Telegram alert with OPEN/COPY/SAVE actions.
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and
+[`infra/deploy/bootstrap-vps.sh`](infra/deploy/bootstrap-vps.sh).
 
-*(Deployed on Vercel from `apps/dashboard` with mock data — read-only, no real connectors.)*
+## Repository layout
 
----
+```
+apps/server             Fastify monolith: connectors, pipeline, control-plane API
+apps/dashboard          Next.js 14 read-only control plane (SSE live feed)
+packages/core           Pure domain: normalize, FastScore, dedup, feedback
+packages/contracts      Canonical event/notification types
+packages/config         Zod-validated environment contract
+packages/database       pg pool, checksummed migrations, ingestion repository
+packages/observability  Pino (secret-redacting) + Prometheus hot-path metrics
+docs/                   Architecture, specs (00–09), benchmarks, runbooks
+```
 
-## 🤝 Contributing
+## Contributing
 
-We love contributions! See **[CONTRIBUTING.md](CONTRIBUTING.md)** for:
+Good first issues land in [`CONTRIBUTING.md`](CONTRIBUTING.md); connector
+additions follow [the connector guide](docs/connectors.md). Every PR runs
+lint + typecheck + unit + integration (real Postgres/Valkey services in CI)
++ secret scan.
 
-- Fork → branch → PR workflow
-- Commit message convention (Conventional Commits)
-- Local dev setup & test commands
-- Good first issues label
-- Code review process
+By default connectors are opt-in per environment, external text is treated
+as untrusted at every boundary, and secrets never reach logs (Pino
+redaction + secretlint in CI).
 
-### Good First Issues
+## License
 
-| # | Title | Area |
-|---|-------|------|
-| #1 | Add TypeScript strict review for config schemas | config |
-| #2 | Add benchmark results to README performance section | scripts |
-| #3 | Write "Building JobRadar" blog post outline | docs |
-| #4 | Add Docker Compose docs for Android bridge | docs |
-| #5 | Improve error messages in notification dispatcher | core |
-| ... | ... | ... |
-
-See full list: [Issues · good first issue](https://github.com/job-radar/job-radar/labels/good%20first%20issue)
-
----
-
-## 📜 Release Process
-
-We use **semantic-release** with automated `CHANGELOG.md` generation.
-
-| Version | Meaning |
-|---------|---------|
-| `v1.0.0` | Initial open-source release; multi-platform connectors; FastScore scoring; transactional idempotency; Telegram sandbox |
-| `v1.1.0` | ATS API connector (Greenhouse, Lever, Ashby) + RSS connector improvements |
-| `v1.2.0` | Scoring feedback loop + near-duplicate detection |
-| `v2.0.0` | Multi-region deployment + SaaS extensions |
-
-Current release: **`v1.0.0`** — "Initial Open-Source Release: Multi-Platform Opportunity Intelligence."
-
----
-
-## 📧 Contact
-
-- **Twitter/X:** [@job_radar_dev](https://x.com/job_radar_dev)
-- **Email:** hello@job-radar.dev
-- **GitHub:** [@job-radar](https://github.com/job-radar)
-
----
-## 🔒 Security
-
-Security is a first-class concern in JobRadar:
-
-- **No hardcoded secrets** — all credentials via environment variables
-- **Log redaction** — Pino automatically redacts sensitive values
-- **SSRF controls** — Allowed host lists per connector
-- **Rate limiting** — Per-connector adaptive rate limiting
-- **Input validation** — Zod strict schemas at all boundaries
-- **Android Keystore** — Hardware-backed credential storage
-
-See [SECURITY.md](SECURITY.md) for full security architecture and vulnerability reporting.
-
----
-
-## 🙏 Sponsors
-
-Special thanks to our sponsors who make JobRadar possible:
-
-<a href="https://github.com/sponsors/job-radar"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-ff69b4?style=for-the-badge&logo=github-sponsors&logoColor=white" /></a>
-
----
-
-## 📄 License
-
-**MIT** License — see [LICENSE](LICENSE) for details.
-
-> Copyright (c) 2024-2026 JobRadar Contributors. Built with TypeScript, Fastify, PostgreSQL, Valkey, and grammY.
-
----
-
-## 🌟 Star History
-
-[![Star History](https://api.star-history.com/svg?repos=job-radar/job-radar&type=Timeline)](https://star-history.com/#job-radar/job-radar)
-
----
-
-*Built with ❤️ for the freelance developer community. "Turn public job feeds into your private deal flow."*
+[MIT](LICENSE) © contributors.
