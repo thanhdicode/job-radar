@@ -33,6 +33,8 @@ in job-seeker spam ("em nhận làm website…").
 
 OpenJob solves this with an **opportunity engine**, not a chat bot:
 
+![OpenJob dashboard — live leads feed](docs/assets/dashboard.png)
+
 | | |
 |---|---|
 | 🎯 **Demand-only scoring** | Hard negatives suppress job-seeker & self-promo posts; only buyer-intent signals earn points |

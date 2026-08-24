@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "jobradar-companion"
+rootProject.name = "openjob-companion"
 include(":app")

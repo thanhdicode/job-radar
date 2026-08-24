@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `@openjob/*`, compose project/volumes, Prometheus metrics + alert names,
   Grafana dashboard, session cookie, X rule namespace, docs entry points.
   Dev compose credentials are now `openjob`/`openjob_dev` (fresh volumes;
-  old `job-radar_*` volumes are orphaned and can be pruned).
+  old `openjob_*` volumes are orphaned and can be pruned).
 - README rewritten (EN + VI) around the verified benchmark table; new
   STATUS.md gives an honest capability snapshot.
 

@@ -1,5 +1,5 @@
 """
-JobRadar JobSpy sidecar service.
+OpenJob JobSpy sidecar service.
 
 Wraps the open-source `jobspy` scraper library behind a small, bounded HTTP
 API so the Node.js server can pull aggregated listings from job boards that
@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger("jobspy_service")
 logging.basicConfig(level=logging.INFO)
 
-app = FastAPI(title="jobradar-jobspy-service", version="0.1.0")
+app = FastAPI(title="openjob-jobspy-service", version="0.1.0")
 
 STARTED_AT = time.time()
 

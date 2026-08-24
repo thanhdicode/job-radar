@@ -79,7 +79,7 @@ Chi tiết từng nhóm bên dưới.
 
 ## 5. Loại trừ theo POLICY (MASTER_PLAN §6, §19–20)
 
-LinkedIn, Indeed, Glassdoor, Wellfound, ZipRecruiter, Monster: **không có API công khai** — chỉ còn cách scraping vi phạm ToS hoặc dùng thư viện scraper (JobSpy 4k★ trên GitHub). JobRadar chủ động loại trừ để giữ chuẩn hợp pháp & bền vững (tài khoản/IP không bị cấm).
+LinkedIn, Indeed, Glassdoor, Wellfound, ZipRecruiter, Monster: **không có API công khai** — chỉ còn cách scraping vi phạm ToS hoặc dùng thư viện scraper (JobSpy 4k★ trên GitHub). OpenJob chủ động loại trừ để giữ chuẩn hợp pháp & bền vững (tài khoản/IP không bị cấm).
 
 ## Tổng kết
 

@@ -1,4 +1,4 @@
-# MASTER PLAN — JobRadar
+# MASTER PLAN — OpenJob
 
 **Role:** single source of truth  
 **Status:** APPROVED  
@@ -9,7 +9,7 @@
 
 ## 1. Vision
 
-JobRadar is a **Real-Time Opportunity Intelligence Engine** for a freelancer. It watches supported sources for posts that express buyer intent such as:
+OpenJob is a **Real-Time Opportunity Intelligence Engine** for a freelancer. It watches supported sources for posts that express buyer intent such as:
 
 - “cần người làm website”
 - “tìm dev làm landing page”
@@ -25,7 +25,7 @@ The system is **not** a universal scraper. It must integrate each source through
 
 ### North-star outcome
 
-> A genuine software-development opportunity reaches the owner's Telegram as soon as JobRadar can legitimately observe it, with enough context to decide and act in seconds.
+> A genuine software-development opportunity reaches the owner's Telegram as soon as OpenJob can legitimately observe it, with enough context to decide and act in seconds.
 
 ---
 
@@ -33,9 +33,9 @@ The system is **not** a universal scraper. It must integrate each source through
 
 The true competitive loop is:
 
-`source publishes -> platform exposes/delivers -> JobRadar detects -> JobRadar classifies -> Telegram -> owner opens/copies/replies`
+`source publishes -> platform exposes/delivers -> OpenJob detects -> OpenJob classifies -> Telegram -> owner opens/copies/replies`
 
-Only the middle part is fully controlled by JobRadar. Therefore every latency report must separate:
+Only the middle part is fully controlled by OpenJob. Therefore every latency report must separate:
 
 1. **Platform delivery latency** — source publication to connector receipt.
 2. **Internal alert latency** — connector receipt to Telegram API acceptance.
@@ -175,7 +175,7 @@ Use official Filtered Stream or official webhook alternative if plan supports it
 - reconnect with jitter;
 - narrow rules to reduce irrelevant/billable reads.
 
-Official docs report near-real-time filtered stream with an approximate 6–7 second P99 platform-side latency; JobRadar's own internal latency is measured separately.
+Official docs report near-real-time filtered stream with an approximate 6–7 second P99 platform-side latency; OpenJob's own internal latency is measured separately.
 
 #### Bluesky — GO
 Use AT Protocol firehose/relay path. Prefer official firehose or stable hosted abstraction. The newer `bluesky-social/jetstream` repository is currently pre-1.0 and warns about compatibility/on-disk changes; do not self-host it as a hard MVP dependency.
@@ -194,7 +194,7 @@ Use official Gateway in servers where bot is installed. Respect `MESSAGE_CONTENT
 #### Facebook Groups via Android Notification Bridge
 Facebook group settings can enable `All Posts` notifications. Android can expose posted notifications to a user-authorized `NotificationListenerService`. This creates a low-risk signal path:
 
-`Facebook -> Android notification -> JobRadar companion -> backend -> Telegram`
+`Facebook -> Android notification -> OpenJob companion -> backend -> Telegram`
 
 But the exact text/full-content/deep-link fields exposed by the Facebook app are not guaranteed. Therefore **FB-0 real-device feasibility spike is mandatory** before this connector is considered production-capable.
 
@@ -425,7 +425,7 @@ Valkey must never be the only store for an event/checkpoint whose loss would cau
 ## 15. Target monorepo
 
 ```text
-job-radar/
+openjob/
 ├─ AGENTS.md
 ├─ README.md
 ├─ package.json

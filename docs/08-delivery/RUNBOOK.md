@@ -24,13 +24,13 @@ This runbook covers operational procedures for the Job Radar production deployme
 docker compose up -d postgres valkey
 
 # Run migrations
-pnpm --filter @job-radar/database exec tsx src/migrate.ts
+pnpm --filter @openjob/database exec tsx src/migrate.ts
 
 # Start server
-pnpm --filter @job-radar/server run dev
+pnpm --filter @openjob/server run dev
 
 # Start dashboard (separate terminal)
-pnpm --filter @job-radar/dashboard run dev
+pnpm --filter @openjob/dashboard run dev
 ```
 
 ### Production
@@ -40,7 +40,7 @@ pnpm --filter @job-radar/dashboard run dev
 pnpm build
 
 # Run migrations
-pnpm --filter @job-radar/database exec tsx src/migrate.ts
+pnpm --filter @openjob/database exec tsx src/migrate.ts
 
 # Start server
 NODE_ENV=production node apps/server/dist/server.js
@@ -61,7 +61,7 @@ cd apps/dashboard && npm run start
 
 Add to crontab:
 ```
-0 2 * * * cd /opt/job-radar && ./infra/backup.sh ./backups >> /var/log/job-radar-backup.log 2>&1
+0 2 * * * cd /opt/openjob && ./infra/backup.sh ./backups >> /var/log/openjob-backup.log 2>&1
 ```
 
 Backups are retained for 7 days. The script automatically removes older backups.
@@ -71,7 +71,7 @@ Backups are retained for 7 days. The script automatically removes older backups.
 ### From backup
 
 ```bash
-./infra/restore.sh ./backups/jobradar-20260115T020000Z.sql.gz
+./infra/restore.sh ./backups/openjob-20260115T020000Z.sql.gz
 ```
 
 The script requires explicit confirmation (`CONFIRM`) before overwriting data.
@@ -144,7 +144,7 @@ Expected: only references to environment variables, no hardcoded values.
 ### PostgreSQL connection refused
 
 1. Check Docker container: `docker ps | grep postgres`
-2. Check health: `docker inspect job-radar-postgres-1 --format='{{.State.Health.Status}}'`
+2. Check health: `docker inspect openjob-postgres-1 --format='{{.State.Health.Status}}'`
 3. Restart: `docker compose restart postgres`
 4. Wait for healthy state before starting server
 

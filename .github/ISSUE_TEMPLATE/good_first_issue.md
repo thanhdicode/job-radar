@@ -8,7 +8,7 @@ assignees: ''
 
 # 🎉 Welcome First-Time Contributor!
 
-Thank you for wanting to contribute to JobRadar! 🎉 These issues are specifically designed to be approachable for new contributors. Pick one that interests you and we'll guide you through the process.
+Thank you for wanting to contribute to OpenJob! 🎉 These issues are specifically designed to be approachable for new contributors. Pick one that interests you and we'll guide you through the process.
 
 ## 🚀 Getting Started
 
@@ -23,7 +23,7 @@ Thank you for wanting to contribute to JobRadar! 🎉 These issues are specifica
 |-------|------|------------|
 | #1 | Add TypeScript strict review for config schemas | config | 🟢 Easy |
 | #2 | Add benchmark results to README performance section | scripts | 🟢 Easy |
-| #3 | Write "Building JobRadar" blog post outline | docs | 🟢 Easy |
+| #3 | Write "Building OpenJob" blog post outline | docs | 🟢 Easy |
 | #4 | Add Docker Compose docs for Android bridge | docs | 🟢 Easy |
 | #5 | Improve error messages in notification dispatcher | core | 🟡 Medium |
 | #6 | Add Vietnamese localization for dashboard labels | dashboard | 🟡 Medium |

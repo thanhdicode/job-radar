@@ -11,7 +11,7 @@ groups:
           description: "OpenJob server has been down for more than 1 minute"
 
       - alert: OpenJobHighLatency
-        expr: histogram_quantile(0.95, sum(rate(job_radar_internal_alert_duration_bucket[5m])) by (le)) > 750
+        expr: histogram_quantile(0.95, sum(rate(openjob_internal_alert_duration_bucket[5m])) by (le)) > 750
         for: 5m
         labels:
           severity: warning
@@ -20,7 +20,7 @@ groups:
           description: "Internal alert latency P95 has exceeded 750ms for 5 minutes"
 
       - alert: OpenJobHighErrorRate
-        expr: rate(job_radar_events_ingested_total{status="error"}[5m]) > 0.1
+        expr: rate(openjob_events_ingested_total{status="error"}[5m]) > 0.1
         for: 5m
         labels:
           severity: warning
@@ -29,7 +29,7 @@ groups:
           description: "Error rate exceeds 10% for 5 minutes"
 
       - alert: OpenJobDuplicateSpike
-        expr: rate(job_radar_duplicate_observations_total[5m]) > 100
+        expr: rate(openjob_duplicate_observations_total[5m]) > 100
         for: 5m
         labels:
           severity: warning
@@ -40,7 +40,7 @@ groups:
   - name: openjob-connectors
     rules:
       - alert: ConnectorDown
-        expr: job_radar_connector_state{state="RUNNING"} == 0
+        expr: openjob_connector_state{state="RUNNING"} == 0
         for: 5m
         labels:
           severity: warning
@@ -49,7 +49,7 @@ groups:
           description: "Connector has been down for 5 minutes"
 
       - alert: ConnectorDegraded
-        expr: job_radar_connector_state{state="DEGRADED"} == 1
+        expr: openjob_connector_state{state="DEGRADED"} == 1
         for: 1m
         labels:
           severity: warning

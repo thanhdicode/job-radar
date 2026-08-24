@@ -28,7 +28,7 @@ This Code of Conduct applies within the project space, and in public spaces when
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at hello@job-radar.dev. All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate to the circumstances. The project team is obligated to maintain confidentiality with regard to the reporter of an incident.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported by contacting the project team at hello@openjob.dev. All complaints will be reviewed and investigated and will result in a response that is deemed necessary and appropriate to the circumstances. The project team is obligated to maintain confidentiality with regard to the reporter of an incident.
 
 The project team has the right to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned to this Code of Conduct. The project team will determine appropriate consequences for those who violate this Code of Conduct.
 
@@ -38,4 +38,4 @@ This Code of Conduct is adapted from the [Contributor Covenant](https://www.cont
 
 ## Questions?
 
-Contact the project maintainers at hello@job-radar.dev for questions about the code of conduct.
+Contact the project maintainers at hello@openjob.dev for questions about the code of conduct.

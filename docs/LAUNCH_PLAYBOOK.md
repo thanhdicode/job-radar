@@ -1,13 +1,13 @@
-# JobRadar Viral Launch & Trending Playbook
+# OpenJob Viral Launch & Trending Playbook
 
-This playbook provides battle-tested distribution templates to propel JobRadar onto **GitHub Trending Top 10**, Hacker News frontpage, and developer communities.
+This playbook provides battle-tested distribution templates to propel OpenJob onto **GitHub Trending Top 10**, Hacker News frontpage, and developer communities.
 
 ---
 
 ## 1. Hacker News — Show HN Submission
 
 ### Title
-> **Show HN: JobRadar – Real-time opportunity intelligence engine with sub-250ms alert latency**
+> **Show HN: OpenJob – Real-time opportunity intelligence engine with sub-250ms alert latency**
 
 ### Post Body
 ```markdown
@@ -15,7 +15,7 @@ Hey HN,
 
 As freelance developers, speed to first reply determines whether you get a contract. Most job aggregators run periodic daily scrapers or dump unstructured noise.
 
-We built JobRadar (MIT): an open-source real-time intelligence engine that watches 8+ developer sources (Threads, X stream, Bluesky Jetstream, Discord, Facebook crawler, ATS APIs like Greenhouse/Lever, and RSS).
+We built OpenJob (MIT): an open-source real-time intelligence engine that watches 8+ developer sources (Threads, X stream, Bluesky Jetstream, Discord, Facebook crawler, ATS APIs like Greenhouse/Lever, and RSS).
 
 Key architectural decisions:
 1. Zero LLM in the hot path: FastScore classifies buyer-intent vs job-seekers in ~1.2ms using folded diacritics and hard-negative suppression.
@@ -23,8 +23,8 @@ Key architectural decisions:
 3. Sub-250ms P50 latency from connector ingestion to Telegram alert with one-click interactive actions (OPEN / COPY REPLY / NOT RELEVANT).
 4. Feedback loop: user actions calibrate source priors and category weights automatically.
 
-Code: https://github.com/job-radar/job-radar
-Live Demo: https://job-radar.vercel.app
+Code: https://github.com/openjob/openjob
+Live Demo: https://openjob.vercel.app
 
 Stack: Node.js 24 LTS, TypeScript strict, Fastify v5, PostgreSQL 18, Valkey 8, Next.js 14.
 
@@ -40,7 +40,7 @@ We’d love feedback on our scoring heuristics and connector architectures!
 >
 > But watching 10 different feeds is impossible.
 >
-> So we open-sourced JobRadar: a real-time radar that turns public feeds into your private deal flow in &lt;250ms. ⚡️
+> So we open-sourced OpenJob: a real-time radar that turns public feeds into your private deal flow in &lt;250ms. ⚡️
 >
 > 🧵 Here is how we engineered it (zero-LLM hot path):
 > [Include 15s Demo Video / GIF]
@@ -78,14 +78,14 @@ We’d love feedback on our scoring heuristics and connector architectures!
 >
 > Full Next.js 14 control plane with live SSE telemetry and analytics.
 >
-> ⭐ Star the repo on GitHub: https://github.com/job-radar/job-radar
+> ⭐ Star the repo on GitHub: https://github.com/openjob/openjob
 
 ---
 
 ## 3. Reddit Post Blueprint (r/programming & r/typescript)
 
 ### Title
-> **JobRadar: Building a real-time lead engine with strict TypeScript, sub-250ms SLOs, and Simhash near-dedup**
+> **OpenJob: Building a real-time lead engine with strict TypeScript, sub-250ms SLOs, and Simhash near-dedup**
 
 ### Focus
 - Emphasize engineering taste: Strict TypeScript, no `any`, Zod at boundaries, Pino secret redaction, PostgreSQL transactional idempotency guarantees.

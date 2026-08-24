@@ -1,10 +1,10 @@
-# Contributing to JobRadar
+# Contributing to OpenJob
 
-Thank you for considering contributing to JobRadar! This is an open-source project that helps freelance developers discover job opportunities across platforms. Your contributions make this tool better for everyone.
+Thank you for considering contributing to OpenJob! This is an open-source project that helps freelance developers discover job opportunities across platforms. Your contributions make this tool better for everyone.
 
 ## 📖 Code of Conduct
 
-This project adheres to the [Contributor Covenant v2.1](.github/CODE_OF_CONDUCT.md). By participating, you agree to uphold this code of conduct. Please report unacceptable behavior to hello@job-radar.dev.
+This project adheres to the [Contributor Covenant v2.1](.github/CODE_OF_CONDUCT.md). By participating, you agree to uphold this code of conduct. Please report unacceptable behavior to hello@openjob.dev.
 
 ## 🛠️ Development Setup
 
@@ -19,8 +19,8 @@ This project adheres to the [Contributor Covenant v2.1](.github/CODE_OF_CONDUCT.
 
 ```bash
 # 1. Fork and clone
-git clone https://github.com/your-username/job-radar.git
-cd job-radar
+git clone https://github.com/your-username/openjob.git
+cd openjob
 
 # 2. Environment
 cp .env.example .env
@@ -60,7 +60,7 @@ pnpm dev
 ### Project Structure
 
 ```
-job-radar/
+openjob/
 ├─ packages/          # Shared TypeScript packages
 │  ├─ contracts/      # Canonical types
 │  ├─ config/         # Zod-validated env configs
@@ -94,7 +94,7 @@ job-radar/
    ```
 5. **Commit with a meaningful message** (use Conventional Commits):
    ```bash
-   git commit -m "feat: add amazing feature to JobRadar"
+   git commit -m "feat: add amazing feature to OpenJob"
    # or
    git commit -m "fix: resolve critical bug in scoring engine"
    ```
@@ -180,18 +180,18 @@ The FastScore algorithm lives in `packages/core/src/scoreObservation.ts` and `pa
 
 ## 📬 Communication
 
-- **Questions:** Start a [Discussion](https://github.com/job-radar/job-radar/discussions) on GitHub
-- **Security issues:** Email hello@job-radar.dev (do not file public issue)
+- **Questions:** Start a [Discussion](https://github.com/openjob/openjob/discussions) on GitHub
+- **Security issues:** Email hello@openjob.dev (do not file public issue)
 - **General chat:** [Discord server](https://discord.gg/your-invite)
-- **Roadmap:** [GitHub Projects](https://github.com/job-radar/job-radar/projects)
+- **Roadmap:** [GitHub Projects](https://github.com/openjob/openjob/projects)
 
 ## 🙏 Recognitions
 
-Contributors who submit merged PRs will be listed in the [Contributors](https://github.com/job-radar/job-radar/graphs/contributors) graph and may receive:
+Contributors who submit merged PRs will be listed in the [Contributors](https://github.com/openjob/openjob/graphs/contributors) graph and may receive:
 - Early access to new connector features
 - Influence on scoring algorithm tuning
 - Priority support via Discord
 
 ---
 
-*"Turn public job feeds into your private deal flow"* — Join us in building JobRadar.
+*"Turn public job feeds into your private deal flow"* — Join us in building OpenJob.

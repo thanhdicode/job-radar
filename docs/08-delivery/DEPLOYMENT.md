@@ -49,7 +49,7 @@ docker compose up -d postgres valkey
 docker compose exec postgres pg_isready
 
 # Run migrations
-pnpm --filter @job-radar/database exec tsx src/migrate.ts
+pnpm --filter @openjob/database exec tsx src/migrate.ts
 
 # Build all packages
 pnpm build
@@ -94,7 +94,7 @@ After deployment, verify:
 Migrations are idempotent and safe to run on startup:
 
 ```bash
-pnpm --filter @job-radar/database exec tsx src/migrate.ts
+pnpm --filter @openjob/database exec tsx src/migrate.ts
 ```
 
 Migration files are in `packages/database/migrations/` and are applied in order.

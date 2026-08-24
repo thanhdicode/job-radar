@@ -16,8 +16,9 @@ look finished **and** are.
 - [x] Hero README with value prop, verified benchmark table, mermaid diagram
 - [x] Bilingual docs entry (`README.md` EN / `README.vi.md` VI)
 - [x] CI badge set (fix `YOUR_GH_ORG` placeholders after repo rename)
-- [ ] **Screenshot**: dashboard leads feed → save to `docs/assets/dashboard.png`
-      and embed under "Why OpenJob?" (capture: run stack, log in, screenshot)
+- [x] **Screenshot**: dashboard leads feed → `docs/assets/dashboard.png`
+      (capture via `apps/dashboard/e2e/capture-dashboard.mjs` with both
+      servers running) — embedded in README
 - [ ] **Demo GIF** (≤ 10 s): synthetic lead → Telegram alert lands
 - [ ] Social preview image (repo Settings → Social preview, 1280×640)
 

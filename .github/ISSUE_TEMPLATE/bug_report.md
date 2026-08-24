@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug in JobRadar to help us improve
+about: Report a bug in OpenJob to help us improve
 title: "[BUG] "
 labels: ['bug', 'triage']
 assignees: ''

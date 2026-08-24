@@ -3,8 +3,8 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/job-radar/job-radar.git
-cd job-radar
+git clone https://github.com/openjob/openjob.git
+cd openjob
 cp .env.example .env
 docker compose up -d postgres valkey
 pnpm install
@@ -41,7 +41,7 @@ Server: `http://localhost:3000` | Health: `curl http://localhost:3000/health`
 ## Project Structure
 
 ```
-job-radar/
+openjob/
 ├── apps/server/        # Fastify + connector runtimes
 ├── apps/dashboard/     # Next.js control plane
 ├── apps/fb-crawler/    # Python Playwright crawler
@@ -73,4 +73,4 @@ job-radar/
 
 - **Port 3000 in use**: `PORT=3001 pnpm dev`
 - **DB not ready**: `docker compose exec postgres pg_isready`
-- **Tests fail**: Ensure Valkey is running: `docker compose exec valkey valkey-cli -a jobradar_dev ping`
+- **Tests fail**: Ensure Valkey is running: `docker compose exec valkey valkey-cli -a openjob_dev ping`

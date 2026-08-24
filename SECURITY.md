@@ -2,7 +2,7 @@
 
 ## Vulnerability Reporting
 
-Email: **hello@job-radar.dev** (do NOT file public issue)
+Email: **hello@openjob.dev** (do NOT file public issue)
 
 Include: description, repro steps, impact, suggested fix.
 

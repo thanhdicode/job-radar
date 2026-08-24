@@ -5,7 +5,7 @@ This document removes ambiguity from the first Codex build.
 ## 1. Expected repository after Phase 0
 
 ```text
-job-radar/
+openjob/
 ├─ AGENTS.md
 ├─ README.md
 ├─ package.json

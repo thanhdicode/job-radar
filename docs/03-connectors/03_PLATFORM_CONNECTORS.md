@@ -184,7 +184,7 @@ Store:
 
 Separate conceptually:
 - **monitored Telegram communities**;
-- **JobRadar outbound alert chat**.
+- **OpenJob outbound alert chat**.
 
 Owner allowlist is mandatory for bot admin callbacks.
 

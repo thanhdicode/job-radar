@@ -99,7 +99,7 @@ Facebook notification
   -> local dedup/pending store
   -> immediate HTTPS attempt
   -> WorkManager retry if needed
-  -> JobRadar bridge endpoint
+  -> OpenJob bridge endpoint
   -> normal opportunity engine
   -> Telegram
 ```
@@ -170,7 +170,7 @@ Critical architectural constraint: Android `PendingIntent` is local OS state and
 
 Potential workflow:
 - companion keeps opaque mapping from `notificationRef` to still-valid local notification/open action;
-- Telegram button/deep-link invokes companion with opaque JobRadar event ID;
+- Telegram button/deep-link invokes companion with opaque OpenJob event ID;
 - companion verifies event/device and invokes local `contentIntent` if still valid;
 - otherwise opens Facebook generic fallback or displays “original notification is no longer available.”
 

@@ -1,6 +1,6 @@
 ---
 name: Pull Request Template
-about: Template for submitting pull requests to JobRadar
+about: Template for submitting pull requests to OpenJob
 title: "[PR] "
 labels: ['pr', 'triage']
 assignees: ''

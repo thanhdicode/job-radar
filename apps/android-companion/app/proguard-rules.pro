@@ -12,5 +12,5 @@
 }
 
 # Keep model classes used in JSON.
--keep class com.jobradar.companion.bridge.dto.** { *; }
--keep class com.jobradar.companion.notification.NotificationPayload { *; }
+-keep class com.openjob.companion.bridge.dto.** { *; }
+-keep class com.openjob.companion.notification.NotificationPayload { *; }

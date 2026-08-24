@@ -19,14 +19,14 @@ Never log secrets or full authorization headers.
 ## 2. Connector metrics
 
 Counters/gauges:
-- `jobradar_connector_events_received_total`
-- `jobradar_connector_events_valid_total`
-- `jobradar_connector_parse_errors_total`
-- `jobradar_connector_reconnects_total`
-- `jobradar_connector_rate_limited_total`
-- `jobradar_connector_auth_errors_total`
-- `jobradar_connector_last_event_timestamp_seconds`
-- `jobradar_connector_lag_seconds` where measurable
+- `openjob_connector_events_received_total`
+- `openjob_connector_events_valid_total`
+- `openjob_connector_parse_errors_total`
+- `openjob_connector_reconnects_total`
+- `openjob_connector_rate_limited_total`
+- `openjob_connector_auth_errors_total`
+- `openjob_connector_last_event_timestamp_seconds`
+- `openjob_connector_lag_seconds` where measurable
 - connector health state gauge.
 
 ## 3. Hot-path metrics

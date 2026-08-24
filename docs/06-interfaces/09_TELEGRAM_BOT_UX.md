@@ -50,7 +50,7 @@ Treat source text as untrusted:
 
 Behavior:
 1. If canonical public URL exists -> URL button.
-2. If Android notification action exists -> secure JobRadar/companion open flow.
+2. If Android notification action exists -> secure OpenJob/companion open flow.
 3. If no open action -> omit button or show a truthful unavailable state.
 
 Never create a fabricated Facebook permalink.

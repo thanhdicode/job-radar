@@ -11,7 +11,7 @@ Next.js **control-plane dashboard** for Job Radar.
 - **Next.js 14** (App Router) + **React 18** + **TypeScript** (strict mode)
 - Minimal dependencies — no heavy UI frameworks. Styling is a single global
   CSS file with a dark theme and CSS variables.
-- Session auth via an HTTP-only `jobradar_session` cookie set by the server.
+- Session auth via an HTTP-only `openjob_session` cookie set by the server.
   No secrets or client credentials ever reach the browser bundle.
 
 ## Pages

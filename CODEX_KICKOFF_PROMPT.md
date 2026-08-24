@@ -4,7 +4,7 @@ Copy this into Codex after putting the documentation pack in the repository.
 
 ---
 
-You are the lead implementation engineer for **JobRadar**.
+You are the lead implementation engineer for **OpenJob**.
 
 Before writing code, read:
 - `AGENTS.md`

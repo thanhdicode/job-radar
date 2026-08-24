@@ -1,6 +1,6 @@
 # Facebook Browser Crawler
 
-Python microservice that scrapes Facebook group posts using Playwright with anti-detection, matches them against bilingual (Vietnamese + English) job-posting keywords, and sends matched posts to the JobRadar Node.js server via HTTP webhook.
+Python microservice that scrapes Facebook group posts using Playwright with anti-detection, matches them against bilingual (Vietnamese + English) job-posting keywords, and sends matched posts to the OpenJob Node.js server via HTTP webhook.
 
 ## Architecture
 
@@ -85,7 +85,7 @@ FB_BROWSER_ENABLED=true
 FB_BROWSER_CRAWLER_BASE_URL=http://localhost:8100
 
 # Start the server
-pnpm --filter @job-radar/server dev
+pnpm --filter @openjob/server dev
 ```
 
 ## API Endpoints

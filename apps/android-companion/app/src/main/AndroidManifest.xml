@@ -10,18 +10,18 @@
 
     <!-- NotificationListenerService requires this permission binding. -->
     <permission
-        android:name="com.jobradar.companion.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+        android:name="com.openjob.companion.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
         android:label="@string/notification_listener_label"
         android:protectionLevel="signature" />
 
     <application
-        android:name=".JobRadarApp"
+        android:name=".OpenJobApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.JobRadar"
+        android:theme="@style/Theme.OpenJob"
         android:usesCleartextTraffic="false"
         tools:targetApi="31">
 
@@ -30,7 +30,7 @@
             android:name=".ui.DiagnosticActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.JobRadar">
+            android:theme="@style/Theme.OpenJob">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -42,25 +42,25 @@
             android:name=".ui.PairingActivity"
             android:exported="false"
             android:label="@string/pairing_title"
-            android:theme="@style/Theme.JobRadar" />
+            android:theme="@style/Theme.OpenJob" />
 
         <!-- Settings -->
         <activity
             android:name=".ui.SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title"
-            android:theme="@style/Theme.JobRadar" />
+            android:theme="@style/Theme.OpenJob" />
 
-        <!-- Deep-link handler: jobradar://facebook/open/{opaqueEventId} -->
+        <!-- Deep-link handler: openjob://facebook/open/{opaqueEventId} -->
         <activity
             android:name=".ui.NotificationOpenActivity"
             android:exported="true"
-            android:theme="@style/Theme.JobRadar.Transparent">
+            android:theme="@style/Theme.OpenJob.Transparent">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="jobradar" android:host="facebook" android:pathPrefix="/open" />
+                <data android:scheme="openjob" android:host="facebook" android:pathPrefix="/open" />
             </intent-filter>
         </activity>
 

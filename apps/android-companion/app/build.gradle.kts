@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.jobradar.companion"
+    namespace = "com.openjob.companion"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.jobradar.companion"
+        applicationId = "com.openjob.companion"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

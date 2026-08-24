@@ -45,8 +45,8 @@ uvicorn jobspy_service.main:app --port 8200
 ## Docker
 
 ```bash
-docker build -t jobradar-jobspy apps/jobspy-service
-docker run -p 8200:8200 jobradar-jobspy
+docker build -t openjob-jobspy apps/jobspy-service
+docker run -p 8200:8200 openjob-jobspy
 ```
 
 Then enable on the Node side:

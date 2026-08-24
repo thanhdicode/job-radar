@@ -1,7 +1,7 @@
 <resources>
-    <color name="jobradar_primary">#1565C0</color>
-    <color name="jobradar_primary_dark">#0D47A1</color>
-    <color name="jobradar_accent">#FFB300</color>
+    <color name="openjob_primary">#1565C0</color>
+    <color name="openjob_primary_dark">#0D47A1</color>
+    <color name="openjob_accent">#FFB300</color>
     <color name="white">#FFFFFF</color>
     <color name="status_ok">#2E7D32</color>
     <color name="status_warn">#E65100</color>

@@ -1,4 +1,4 @@
-# JobRadar — Production Deployment ($0 chi phí)
+# OpenJob — Production Deployment ($0 chi phí)
 
 > Kiến trúc single-VM: **Oracle Cloud Always Free (ARM Ampere A1 — 4 OCPU / 24GB RAM /
 > 200GB disk, free vĩnh viễn)** chạy toàn bộ stack qua Docker Compose.
@@ -39,13 +39,13 @@ Neon 0.5GB đủ ~6 tháng dữ liệu với retention mặc định.
 3. Ingress rule: mở port **22, 80, 443**.
 
 ### Bước 2 — DNS
-DuckDNS → tạo subdomain (vd `jobradar.duckdns.org`) → trỏ về public IP của VM.
+DuckDNS → tạo subdomain (vd `openjob.duckdns.org`) → trỏ về public IP của VM.
 
 ### Bước 3 — Bootstrap VPS
 ```bash
 ssh ubuntu@<VM_IP>
-git clone https://github.com/thanhdicode/job-radar.git /opt/job-radar
-cd /opt/job-radar
+git clone https://github.com/thanhdicode/openjob.git /opt/openjob
+cd /opt/openjob
 sudo bash infra/deploy/bootstrap-vps.sh        # docker + ufw + fail2ban + hardening
 ```
 
@@ -87,7 +87,7 @@ chỉ thiếu nút bấm feedback trong chat.
 ```bash
 crontab -e
 # 03:00 hằng ngày: dump postgres + rotate
-0 3 * * * cd /opt/job-radar && sudo ./infra/backup.sh >> /var/log/jobradar-backup.log 2>&1
+0 3 * * * cd /opt/openjob && sudo ./infra/backup.sh >> /var/log/openjob-backup.log 2>&1
 ```
 Restore drill: `./infra/restore.sh <dump-file>` (chạy thử 1 lần sau khi lên production —
 MVP gate #6 yêu cầu backup restore test PASS).
@@ -112,7 +112,7 @@ ssh -L 9090:localhost:9090 ubuntu@<VM_IP>
 ssh -L 3001:localhost:3001 ubuntu@<VM_IP>   # Grafana
 
 # Update version mới
-cd /opt/job-radar && git pull
+cd /opt/openjob && git pull
 sudo docker compose -f compose.prod.yaml up -d --build
 ```
 

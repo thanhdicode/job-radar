@@ -131,7 +131,7 @@ Accentless variants should be generated, not duplicated manually in config.
 - AI chatbot
 - RPA
 
-A relevance word like `scraper` does not authorize JobRadar itself to scrape restricted platforms.
+A relevance word like `scraper` does not authorize OpenJob itself to scrape restricted platforms.
 
 ## 6. SERVICE — Fix / maintenance
 

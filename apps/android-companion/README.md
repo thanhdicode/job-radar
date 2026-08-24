@@ -1,7 +1,7 @@
-# JobRadar Android Companion
+# OpenJob Android Companion
 
 Native Kotlin Android app that captures Facebook notifications via Android's
-`NotificationListenerService` and forwards them to the JobRadar server bridge API.
+`NotificationListenerService` and forwards them to the OpenJob server bridge API.
 
 This is **not** a Facebook scraper. It uses Android's documented Notification
 Listener capability on the owner's own phone after explicit user-granted
@@ -34,13 +34,13 @@ The debug APK is output to `app/build/outputs/apk/debug/`.
 
 ### 2. Grant Notification Access
 
-Open the app → tap **Enable Notification Access** → enable **JobRadar Facebook
+Open the app → tap **Enable Notification Access** → enable **OpenJob Facebook
 Bridge** in the system settings. This grants the `NotificationListenerService`
 permission to receive notification callbacks.
 
 ### 3. Pair with the server
 
-1. In the JobRadar dashboard, generate a single-use Android pairing code.
+1. In the OpenJob dashboard, generate a single-use Android pairing code.
 2. In the app, tap **Pair with Server**.
 3. Enter the server URL, the pairing code, and a device name.
 4. The app exchanges the code for a per-device credential, stored in the
@@ -93,7 +93,7 @@ Facebook notification
   → Room/SQLite (pending record, idempotent by eventId)
   → WorkManager UploadWorker (immediate + retry with backoff)
   → BridgeTransport (HTTPS POST /api/android/events)
-  → JobRadar server bridge → opportunity engine → Telegram
+  → OpenJob server bridge → opportunity engine → Telegram
 ```
 
 ### Module layout
@@ -103,7 +103,7 @@ Facebook notification
 | `notification/` | `FacebookNotificationListener`, `NotificationParser`, `NotificationDedup`, `NotificationPayload` |
 | `bridge/` | `BridgeTransport` (HTTPS), `DevicePairing`, `DeviceAuthHeaders`, `UploadWorker`, `HeartbeatWorker`, `HeartbeatService` |
 | `security/` | `SecurePrefs` (Keystore-backed EncryptedSharedPreferences), `DeviceIdentity`, `NonceGenerator`, `LogRedactor` |
-| `storage/` | `JobRadarDatabase` (Room), `NotificationEventDao`, `NotificationEventEntity`, `Converters` |
+| `storage/` | `OpenJobDatabase` (Room), `NotificationEventDao`, `NotificationEventEntity`, `Converters` |
 | `diagnostics/` | `CapabilityEvaluator`, `CapabilityLevel` |
 | `ui/` | `DiagnosticActivity`, `PairingActivity`, `SettingsActivity`, `NotificationOpenActivity`, `NotificationOpenAction` |
 
@@ -119,7 +119,7 @@ Persistent dedup is handled by Room's unique `(deviceId, eventId)` index.
 
 **Open action**: The companion keeps an in-memory map of
 `eventId → PendingIntent` (populated on post, cleared on removal). A deep link
-`jobradar://facebook/open/{opaqueEventId}` invokes the local contentIntent if
+`openjob://facebook/open/{opaqueEventId}` invokes the local contentIntent if
 still available; otherwise shows "original notification no longer available"
 or falls back to opening the Facebook app. PendingIntents are never serialized.
 

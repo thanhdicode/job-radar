@@ -1,6 +1,6 @@
 # Architecture
 
-JobRadar is a **Real-Time Opportunity Intelligence Engine** built with event-driven architecture, deterministic scoring, and transactional guarantees.
+OpenJob is a **Real-Time Opportunity Intelligence Engine** built with event-driven architecture, deterministic scoring, and transactional guarantees.
 
 ---
 

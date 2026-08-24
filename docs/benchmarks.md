@@ -1,6 +1,6 @@
 # Performance & Benchmarks
 
-JobRadar is engineered with **telemetry-grade latency SLOs** and **deterministic sub-millisecond classification**. This document details our benchmark methodology, test fixtures, and verified performance numbers.
+OpenJob is engineered with **telemetry-grade latency SLOs** and **deterministic sub-millisecond classification**. This document details our benchmark methodology, test fixtures, and verified performance numbers.
 
 ---
 

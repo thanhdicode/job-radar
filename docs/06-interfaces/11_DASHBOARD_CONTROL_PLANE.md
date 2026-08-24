@@ -2,7 +2,7 @@
 
 ## 1. Principle
 
-The dashboard configures/observes JobRadar. It never participates in the hot alert path.
+The dashboard configures/observes OpenJob. It never participates in the hot alert path.
 
 ## 2. `/overview`
 
