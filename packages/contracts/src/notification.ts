@@ -39,4 +39,9 @@ export interface NotificationReceipt {
 
 export interface NotificationDispatcher {
   send(intent: NotificationIntent): Promise<NotificationReceipt>;
+  /**
+   * Append/edit text on an already-delivered alert (e.g. async enrichment).
+   * Optional: notifiers that cannot edit return false / are absent.
+   */
+  editMessageText?(chatId: string, messageId: string, text: string): Promise<boolean>;
 }

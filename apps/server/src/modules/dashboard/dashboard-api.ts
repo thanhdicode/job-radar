@@ -1,6 +1,58 @@
+import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import type { Logger } from '@job-radar/observability';
+
+const scrypt = promisify(scryptCb) as (
+  password: string,
+  salt: Buffer,
+  keylen: number,
+) => Promise<Buffer>;
+
+/**
+ * Salted scrypt password hashing (format: `scrypt$<saltB64>$<hashB64>`).
+ * The bootstrap hash is recomputed from env at every boot, so no stored-hash
+ * migration is needed; verifyPassword still accepts legacy unsalted SHA-256
+ * hex for a graceful window.
+ */
+export async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const derived = await scrypt(password.normalize('NFKC'), salt, 64);
+  return `scrypt$${salt.toString('base64')}$${derived.toString('base64')}`;
+}
+
+function safeEqualHex(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  try {
+    if (!stored.startsWith('scrypt$')) {
+      // Legacy unsalted SHA-256 hex — compare in constant time.
+      const encoder = new TextEncoder();
+      const data = encoder.encode(password);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      const computed = Array.from(new Uint8Array(hash))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      return safeEqualHex(computed, stored);
+    }
+    const [, saltB64, hashB64] = stored.split('$');
+    if (!saltB64 || !hashB64) return false;
+    const salt = Buffer.from(saltB64, 'base64');
+    const expected = Buffer.from(hashB64, 'base64');
+    // Degenerate params (e.g. corrupt/empty fields) decode to tiny buffers —
+    // scrypt with keylen 0 would "verify" anything via empty-vs-empty compare.
+    if (salt.length < 8 || expected.length < 32) return false;
+    const derived = await scrypt(password.normalize('NFKC'), salt, expected.length);
+    return derived.length === expected.length && timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Server-side API endpoints for the dashboard control plane.
@@ -84,19 +136,6 @@ function setSessionCookie(reply: FastifyReply, sessionId: string): void {
   );
 }
 
-// Simple password hash using Web Crypto API
-export async function hashPassword(password: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password);
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  const computed = await hashPassword(password);
-  return computed === hash;
-}
-
 export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardApiContext): void {
   // --- Auth ---
 
@@ -171,9 +210,9 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
            COUNT(*) FILTER (WHERE status = 'SENT') as sent,
            COUNT(*) FILTER (WHERE status = 'FAILED') as failed,
            COUNT(*) as total
-         FROM notification_intents ni
-         JOIN opportunities op ON ni.opportunity_id = op.id
-         WHERE op.workspace_id = $1 AND ni.created_at > now() - interval '24 hours'`,
+         FROM notifications n
+         JOIN opportunities op ON n.opportunity_id = op.id
+         WHERE op.workspace_id = $1 AND n.created_at > now() - interval '24 hours'`,
         [ctx.workspaceId],
       );
       reply.code(200).send({
@@ -299,7 +338,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
         [id],
       );
       const notifRes = await ctx.pool.query(
-        `SELECT * FROM notification_intents WHERE opportunity_id = $1 ORDER BY created_at DESC`,
+        `SELECT * FROM notifications WHERE opportunity_id = $1 ORDER BY created_at DESC`,
         [id],
       );
       reply.code(200).send({

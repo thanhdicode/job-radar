@@ -11,8 +11,15 @@ export interface FakeNotifierCall {
   receipt: NotificationReceipt;
 }
 
+export interface FakeNotifierMessageEdit {
+  chatId: string;
+  messageId: string;
+  text: string;
+}
+
 export class FakeNotifier implements NotificationDispatcher {
   readonly calls: FakeNotifierCall[] = [];
+  readonly messageEdits: FakeNotifierMessageEdit[] = [];
   private failNext = false;
 
   failNextSend(): void {
@@ -42,12 +49,22 @@ export class FakeNotifier implements NotificationDispatcher {
     return receipt;
   }
 
+  async editMessageText(chatId: string, messageId: string, text: string): Promise<boolean> {
+    if (this.failNext) {
+      this.failNext = false;
+      return false;
+    }
+    this.messageEdits.push({ chatId, messageId, text });
+    return true;
+  }
+
   get callCount(): number {
     return this.calls.length;
   }
 
   reset(): void {
     this.calls.length = 0;
+    this.messageEdits.length = 0;
     this.failNext = false;
   }
 }

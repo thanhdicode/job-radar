@@ -65,6 +65,18 @@ export class OpportunityRepository {
         : null;
     const mergeWindowSeconds = params.dedupMergeWindowSeconds ?? 30 * 24 * 3600;
 
+    // Serialize ingests of the same canonical job: two concurrent connectors
+    // can otherwise both miss the merge SELECT below and both INSERT,
+    // violating idx_opportunities_dedup_key (23505) and dropping the event.
+    // Transaction-scoped advisory lock → the second waiter sees the first's
+    // committed row and takes the merge path instead.
+    if (dedupKey !== null) {
+      await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1::text || ':' || $2::text, 0))`, [
+        workspaceId,
+        dedupKey,
+      ]);
+    }
+
     // 0. Cross-source merge: same canonical job seen on another board recently?
     //    When found, the observation attaches to the EXISTING opportunity — no
     //    duplicate lead, no duplicate alert; source_refs records the extra board.

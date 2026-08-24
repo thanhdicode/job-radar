@@ -210,20 +210,22 @@ export class EnrichmentService {
   private async editTelegramMessage(opportunityId: string, result: EnrichmentResult): Promise<boolean> {
     // Find the notification for this opportunity
     const notifRes = await this.deps.pool.query(
-      `SELECT ni.id, ni.telegram_message_id, ni.channel
-       FROM notification_intents ni
-       WHERE ni.opportunity_id = $1 AND ni.status = 'SENT' AND ni.telegram_message_id IS NOT NULL
-       ORDER BY ni.created_at DESC LIMIT 1`,
+      `SELECT n.id, n.external_chat_id, n.external_message_id
+       FROM notifications n
+       WHERE n.opportunity_id = $1 AND n.status = 'SENT' AND n.external_message_id IS NOT NULL
+       ORDER BY n.created_at DESC LIMIT 1`,
       [opportunityId],
     );
     if (notifRes.rows.length === 0) return false;
 
     const notif = notifRes.rows[0] as {
       id: string;
-      telegram_message_id: string | null;
-      channel: string;
+      external_chat_id: string | null;
+      external_message_id: string | null;
     };
-    if (!notif.telegram_message_id) return false;
+    const chatId = notif.external_chat_id;
+    const messageId = notif.external_message_id;
+    if (!chatId || !messageId) return false;
 
     // Build enrichment text to append
     const lines: string[] = ['\n\n--- AI Analysis ---'];
@@ -244,7 +246,7 @@ export class EnrichmentService {
     }).editMessageText;
     if (typeof editFn !== 'function') return false;
 
-    return editFn(notif.channel, notif.telegram_message_id, lines.join('\n'));
+    return editFn(chatId, messageId, lines.join('\n'));
   }
 
   /**

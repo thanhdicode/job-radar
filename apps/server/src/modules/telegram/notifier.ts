@@ -62,4 +62,20 @@ export class TelegramNotifier implements NotificationDispatcher {
       };
     }
   }
+
+  async editMessageText(chatId: string, messageId: string, text: string): Promise<boolean> {
+    try {
+      await this.bot.api.editMessageText(chatId, Number.parseInt(messageId, 10), text, {
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+      });
+      return true;
+    } catch (err) {
+      this.logger?.warn(
+        { code: err instanceof Error ? err.name : 'UNKNOWN', chatId, messageId },
+        'telegram editMessageText failed',
+      );
+      return false;
+    }
+  }
 }

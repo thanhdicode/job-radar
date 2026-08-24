@@ -275,3 +275,53 @@ describe('CORE-04: exact cross-source copies merge into one opportunity', () => 
     ]);
   });
 });
+
+describe('CORE-05: concurrent cross-source posts of the same job race safely', () => {
+  it('same canonical job, different fingerprints, ingested concurrently → one opportunity, no dropped event', async () => {
+    // Regression: both transactions previously missed the merge SELECT and the
+    // loser died on idx_opportunities_dedup_key (23505), silently dropping the
+    // event. The dedup-key advisory lock serializes them instead.
+    for (let round = 0; round < 15; round++) {
+      notifier.reset();
+      const title = `Cần người làm landing page bán mỹ phẩm đợt ${round}, budget 5tr`;
+      const mk = (sourceEventId: string, sourceId: string | undefined, tail: string) =>
+        createSyntheticEvent({
+          sourceEventId,
+          ...(sourceId !== undefined ? { sourceId } : {}),
+          title,
+          text: `${tail}. ${title}. IB mình ngay.`,
+          author: { username: `shop-my-pham-${round}` },
+        });
+
+      const [a, b] = await Promise.all([
+        processOpportunity(mk(`race-a-${round}`, SYNTHETIC_SOURCE_ID, 'Gấp lắm'), {
+          repo,
+          dedup,
+          notifier,
+          clock,
+          metrics,
+          workspaceId: DEFAULT_WORKSPACE_ID,
+        }),
+        processOpportunity(mk(`race-b-${round}`, SECOND_SYNTHETIC_SOURCE_ID, 'Cần gấp'), {
+          repo,
+          dedup,
+          notifier,
+          clock,
+          metrics,
+          workspaceId: DEFAULT_WORKSPACE_ID,
+        }),
+      ]);
+
+      // Both events survive and collapse to exactly one opportunity.
+      expect(new Set([a.opportunityId, b.opportunityId]).size).toBe(1);
+      // Exactly one alert for the canonical job.
+      expect(notifier.callCount).toBe(1);
+
+      const oppCount = await pool.query(
+        `SELECT COUNT(*)::int AS c FROM opportunities WHERE id = $1`,
+        [a.opportunityId],
+      );
+      expect(oppCount.rows[0]!.c).toBe(1);
+    }
+  });
+});
