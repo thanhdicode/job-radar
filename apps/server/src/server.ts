@@ -1,7 +1,7 @@
 import { parseConfig, loadLocalEnv } from '@job-radar/config';
 import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
 import { createPool, OpportunityRepository } from '@job-radar/database';
-import { ExactDedupEngine, SystemClock, InMemoryFeedbackStore } from '@job-radar/core';
+import { ExactDedupEngine, NearDedupEngine, SystemClock } from '@job-radar/core';
 import type { NotificationDispatcher } from '@job-radar/contracts';
 import { buildApp, closeApp } from './app.js';
 import { TelegramNotifier } from './modules/telegram/notifier.js';
@@ -19,7 +19,9 @@ import type { BridgeRouteContext } from './modules/bridge/bridge-routes.js';
 import type { DashboardApiContext } from './modules/dashboard/dashboard-api.js';
 import { hashPassword } from './modules/dashboard/dashboard-api.js';
 import { EnrichmentService, ensureEnrichmentTable, createProvider, CostGuard } from './modules/enrichment/index.js';
+import { startEnrichmentRuntime, type EnrichmentRuntime } from './modules/enrichment/enrichment-worker.js';
 import { FeedbackService } from './modules/feedback/feedback-service.js';
+import { PostgresFeedbackStore } from './modules/feedback/postgres-feedback-store.js';
 import { createAtsRuntime, type AtsRuntime } from './modules/connectors/ats/index.js';
 import { createJobBoardsRuntime, type JobBoardsRuntime } from './modules/connectors/jobboards/index.js';
 import { createRedditRuntime, type RedditRuntime } from './modules/connectors/reddit/index.js';
@@ -43,9 +45,32 @@ async function main(): Promise<void> {
 
   const repo = new OpportunityRepository(pool);
   const dedup = new ExactDedupEngine();
+  const nearDedup = new NearDedupEngine();
   const clock = new SystemClock();
   const metricsRegistry = createMetricsRegistry();
   const metrics = createHotPathMetrics(metricsRegistry);
+
+  // Feedback loop: weights refresh from Postgres-backed feedback every 5 min
+  // and flow into fastScore via processDeps.weightOverrides.
+  const weightHolder: { weights?: Record<string, number> } = {};
+  const feedbackService = new FeedbackService({
+    store: new PostgresFeedbackStore(pool),
+    logger,
+    metricsRegistry,
+  });
+  const refreshWeights = (): void => {
+    void feedbackService
+      .getAdjustedWeights()
+      .then((weights) => {
+        weightHolder.weights = weights;
+      })
+      .catch((err: unknown) => {
+        logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'feedback weight refresh failed');
+      });
+  };
+  refreshWeights();
+  const weightsRefreshTimer = setInterval(refreshWeights, 5 * 60_000);
+  weightsRefreshTimer.unref();
 
   let notifier: NotificationDispatcher;
   if (config.telegram.enabled && config.telegram.alertChatId) {
@@ -63,12 +88,14 @@ async function main(): Promise<void> {
   const processDeps = {
     repo,
     dedup,
+    nearDedup,
     notifier,
     clock,
     metrics,
     workspaceId: DEFAULT_WORKSPACE_ID,
     alertMaxAgeSeconds: config.telegram.alertMaxAgeSeconds,
     dedupMergeWindowSeconds: config.env.DEDUP_MERGE_WINDOW_DAYS * 24 * 3600,
+    weightOverrides: (): Record<string, number> | undefined => weightHolder.weights,
   };
 
   let threadsRuntime: ThreadsRuntime | null = null;
@@ -170,11 +197,29 @@ async function main(): Promise<void> {
   }
 
   let enrichmentService: EnrichmentService | null = null;
+  let enrichmentRuntime: EnrichmentRuntime | null = null;
   if (config.enrichment.enabled) {
     await ensureEnrichmentTable(pool);
     const provider = createProvider({ provider: config.enrichment.provider, apiKey: config.enrichment.apiKey, model: config.enrichment.model, timeoutMs: config.enrichment.timeoutMs });
     const costGuard = new CostGuard({ dailyCostCapUsd: config.enrichment.dailyCostLimitUsd, monthlyCostCapUsd: config.enrichment.monthlyCostLimitUsd, maxRequestsPerDay: config.enrichment.maxRequestsPerDay }, logger);
     enrichmentService = new EnrichmentService({ pool, logger, provider, costGuard, notifier, workspaceId: DEFAULT_WORKSPACE_ID, enabled: true, minBand: config.enrichment.minBand });
+    // Valkey-backed async runner; alerts never depend on it.
+    enrichmentRuntime = await startEnrichmentRuntime({
+      valkeyUrl: config.env.VALKEY_URL,
+      pool,
+      service: enrichmentService,
+      logger,
+      workspaceId: DEFAULT_WORKSPACE_ID,
+      minBand: config.enrichment.minBand,
+    });
+    const enqueueDue = (): void => {
+      void enrichmentRuntime?.enqueueDue().catch((err: unknown) => {
+        logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'enrichment enqueue failed');
+      });
+    };
+    enqueueDue();
+    const enrichmentTimer = setInterval(enqueueDue, 30_000);
+    enrichmentTimer.unref();
     logger.info({ provider: config.enrichment.provider, minBand: config.enrichment.minBand }, 'enrichment: enabled');
   }
 
@@ -192,7 +237,7 @@ async function main(): Promise<void> {
     ...(dashboardApiContext ? { dashboardApiContext } : {}),
     ...(enrichmentService ? { enrichmentService } : {}),
     ...(atsRuntime ? { atsConnector: atsRuntime.healthProvider } : {}),
-    feedbackService: new FeedbackService({ store: new InMemoryFeedbackStore(), logger, metricsRegistry }),
+    feedbackService,
   };
 
   const app = await buildApp(ctx);
@@ -228,6 +273,7 @@ async function main(): Promise<void> {
     if (jobboardsRuntime) await jobboardsRuntime.stop().catch((err) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'jobboards connector shutdown error'));
     if (redditRuntime) await redditRuntime.stop().catch((err) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'reddit connector shutdown error'));
     if (jobspyRuntime) await jobspyRuntime.stop().catch((err) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'jobspy connector shutdown error'));
+    if (enrichmentRuntime) await enrichmentRuntime.close().catch((err) => logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'enrichment runtime shutdown error'));
     await closeApp(app);
     await pool.end();
     process.exit(0);

@@ -9,7 +9,8 @@ import { FEEDBACK_ACTIONS, type FeedbackAction } from '@job-radar/contracts';
 import type { FeedbackService } from './feedback-service.js';
 
 const feedbackSchema = z.object({
-  observationId: z.string().min(1).max(256),
+  // Must be a real observations.id (uuid) — the Postgres store enforces the FK.
+  observationId: z.string().uuid(),
   action: z.enum(FEEDBACK_ACTIONS as unknown as [FeedbackAction, ...FeedbackAction[]]),
 });
 

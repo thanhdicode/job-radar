@@ -22,6 +22,12 @@ export interface ScoringInput {
   now: Date;
   /** Pre-computed source prior score (0-10). Pass 0 if unknown. */
   sourcePriorScore?: number;
+  /**
+   * Per-category weight overrides (feedback-loop output). Missing keys fall
+   * back to the static CATEGORY_WEIGHTS table; the function stays deterministic
+   * and pure for identical inputs.
+   */
+  categoryWeights?: Record<string, number> | undefined;
 }
 
 function matchPhrases(text: string, phrases: string[]): string[] {
@@ -57,6 +63,7 @@ function freshnessScore(sourcePublishedAt: Date | undefined, now: Date): number 
 
 export function fastScore(input: ScoringInput): FastScoreResult {
   const { textSearch, sourcePublishedAt, now } = input;
+  const weights: Record<string, number> = { ...CATEGORY_WEIGHTS, ...input.categoryWeights };
   const categories: ScoreCategory[] = [];
   const suppressionReasons: string[] = [];
 
@@ -65,7 +72,7 @@ export function fastScore(input: ScoringInput): FastScoreResult {
   const buyerMatched = matchPhrases(textSearch, BUYER_INTENT_PHRASES);
   categories.push({
     category: 'BUYER_INTENT',
-    awarded: buyerMatched.length > 0 ? CATEGORY_WEIGHTS.BUYER_INTENT : 0,
+    awarded: buyerMatched.length > 0 ? (weights.BUYER_INTENT ?? 0) : 0,
     max: CATEGORY_WEIGHTS.BUYER_INTENT,
     matchedTerms: buyerMatched,
     evidence: buyerMatched,
@@ -74,7 +81,7 @@ export function fastScore(input: ScoringInput): FastScoreResult {
   const serviceMatched = matchPhrases(textSearch, SERVICE_PHRASES);
   categories.push({
     category: 'SERVICE_MATCH',
-    awarded: serviceMatched.length > 0 ? CATEGORY_WEIGHTS.SERVICE_MATCH : 0,
+    awarded: serviceMatched.length > 0 ? (weights.SERVICE_MATCH ?? 0) : 0,
     max: CATEGORY_WEIGHTS.SERVICE_MATCH,
     matchedTerms: serviceMatched,
     evidence: serviceMatched,
@@ -83,7 +90,7 @@ export function fastScore(input: ScoringInput): FastScoreResult {
   const contactMatched = matchPhrases(textSearch, TRANSACTION_CONTACT_PHRASES);
   categories.push({
     category: 'TRANSACTION_CONTACT',
-    awarded: contactMatched.length > 0 ? CATEGORY_WEIGHTS.TRANSACTION_CONTACT : 0,
+    awarded: contactMatched.length > 0 ? (weights.TRANSACTION_CONTACT ?? 0) : 0,
     max: CATEGORY_WEIGHTS.TRANSACTION_CONTACT,
     matchedTerms: contactMatched,
     evidence: contactMatched,
@@ -92,7 +99,7 @@ export function fastScore(input: ScoringInput): FastScoreResult {
   const urgencyMatched = matchPhrases(textSearch, URGENCY_PHRASES);
   categories.push({
     category: 'URGENCY',
-    awarded: urgencyMatched.length > 0 ? CATEGORY_WEIGHTS.URGENCY : 0,
+    awarded: urgencyMatched.length > 0 ? (weights.URGENCY ?? 0) : 0,
     max: CATEGORY_WEIGHTS.URGENCY,
     matchedTerms: urgencyMatched,
     evidence: urgencyMatched,
@@ -103,7 +110,7 @@ export function fastScore(input: ScoringInput): FastScoreResult {
   const budgetMatched = [...budgetPhraseMatched, ...budgetRegexMatched];
   categories.push({
     category: 'BUDGET_COMMERCIAL',
-    awarded: budgetMatched.length > 0 ? CATEGORY_WEIGHTS.BUDGET_COMMERCIAL : 0,
+    awarded: budgetMatched.length > 0 ? (weights.BUDGET_COMMERCIAL ?? 0) : 0,
     max: CATEGORY_WEIGHTS.BUDGET_COMMERCIAL,
     matchedTerms: budgetMatched,
     evidence: budgetMatched,
@@ -194,11 +201,16 @@ export function fastScore(input: ScoringInput): FastScoreResult {
   };
 }
 
-export function scoreObservation(obs: NormalizedObservation, now: Date): FastScoreResult {
+export function scoreObservation(
+  obs: NormalizedObservation,
+  now: Date,
+  categoryWeights?: Record<string, number>,
+): FastScoreResult {
   return fastScore({
     textSearch: obs.textSearch,
     textNormalized: obs.textNormalized,
     sourcePublishedAt: obs.sourcePublishedAt,
     now,
+    ...(categoryWeights !== undefined ? { categoryWeights } : {}),
   });
 }

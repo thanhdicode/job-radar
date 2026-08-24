@@ -65,6 +65,11 @@ export interface ProcessDeps {
   alertMaxAgeSeconds?: number;
   /** Cross-source merge window in seconds (default 30 days). */
   dedupMergeWindowSeconds?: number;
+  /**
+   * Feedback-loop weight overrides, resolved per event. Returning undefined
+   * uses the static CATEGORY_WEIGHTS table.
+   */
+  weightOverrides?: () => Record<string, number> | undefined;
 }
 
 function buildIntent(
@@ -126,7 +131,7 @@ export async function processOpportunity(
 
   // 2. Score (FastScore — deterministic, no LLM)
   const scoreStart = clock.hrtimeMs();
-  const score = scoreObservation(observation, clock.now());
+  const score = scoreObservation(observation, clock.now(), deps.weightOverrides?.());
   const fastScoredAt = clock.now();
   if (metrics) {
     metrics.fastScoreDuration.observe((clock.hrtimeMs() - scoreStart) / 1000);
@@ -136,8 +141,11 @@ export async function processOpportunity(
   void dedup;
   const dedupedAt = clock.now();
 
-  // 3b. Near-dedup check (Simhash)
-  if (nearDedup) {
+  // 3b. Near-dedup check (Simhash). Only for events WITHOUT a canonical
+  // dedup key: those rely on the DB cross-source merge to attach second-board
+  // copies (source_refs); dropping them here would defeat the merge. Near-dedup
+  // instead suppresses fuzzy reposts that lack company/title structure.
+  if (nearDedup && dedupKey === null) {
     const isNearDup = nearDedup.addText(observation.textSearch);
     if (isNearDup) {
       if (metrics) {

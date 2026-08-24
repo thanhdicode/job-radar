@@ -240,13 +240,12 @@ export class EnrichmentService {
       lines.push(`\nSuggested reply:\n${result.suggestedReply}`);
     }
 
-    // Use the notifier to edit the message (if supported)
-    const editFn = (this.deps.notifier as unknown as {
-      editMessageText?: (chatId: string, messageId: string, text: string) => Promise<boolean>;
-    }).editMessageText;
-    if (typeof editFn !== 'function') return false;
+    // Use the notifier to edit the message (if supported). Method-call form
+    // keeps `this` bound — extracting the function would break stateful fakes.
+    const dispatcher = this.deps.notifier;
+    if (!dispatcher.editMessageText) return false;
 
-    return editFn(chatId, messageId, lines.join('\n'));
+    return dispatcher.editMessageText(chatId, messageId, lines.join('\n'));
   }
 
   /**
