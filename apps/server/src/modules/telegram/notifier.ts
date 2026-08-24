@@ -3,9 +3,9 @@ import type {
   NotificationIntent,
   NotificationReceipt,
   NotificationDispatcher,
-} from '@job-radar/contracts';
+} from '@openjob/contracts';
 import { renderAlert } from './renderer.js';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 
 export interface TelegramNotifierOptions {
   botToken: string;

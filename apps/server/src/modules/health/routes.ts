@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { NotificationDispatcher, ConnectorHealth } from '@job-radar/contracts';
-import type { OpportunityRepository } from '@job-radar/database';
-import type { DedupEngine } from '@job-radar/core';
-import type { Clock } from '@job-radar/contracts';
-import type { Logger, HotPathMetrics, Registry } from '@job-radar/observability';
+import type { NotificationDispatcher, ConnectorHealth } from '@openjob/contracts';
+import type { OpportunityRepository } from '@openjob/database';
+import type { DedupEngine } from '@openjob/core';
+import type { Clock } from '@openjob/contracts';
+import type { Logger, HotPathMetrics, Registry } from '@openjob/observability';
 import type { TelegramSourceConnector } from '../connectors/telegram-source/telegram-source-connector.js';
 import type { BridgeRouteContext } from '../bridge/bridge-routes.js';
 import type { DashboardApiContext } from '../dashboard/dashboard-api.js';

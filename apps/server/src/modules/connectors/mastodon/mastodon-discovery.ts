@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import { MastodonError } from './mastodon-errors.js';
 
 /**

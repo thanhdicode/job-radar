@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import { computeBackoff, sleep } from '../shared/reconnect-backoff.js';
 import type { MastodonMetrics } from './mastodon-metrics.js';
 import { MastodonError, classifyNetworkError, classifyHttpStatus } from './mastodon-errors.js';

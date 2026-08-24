@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { InMemoryFeedbackStore } from './feedback-store.js';
-import { FeedbackAction } from '@job-radar/contracts';
-import type { ScoringFeedback } from '@job-radar/contracts';
+import { FeedbackAction } from '@openjob/contracts';
+import type { ScoringFeedback } from '@openjob/contracts';
 
 function fb(action: FeedbackAction): ScoringFeedback {
   return { observationId: `obs-${action}`, opportunityId: 'opp-1', action, createdAt: new Date() };

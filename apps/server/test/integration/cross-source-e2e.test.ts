@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
-import { createPool, OpportunityRepository, runMigrations } from '@job-radar/database';
-import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
-import type { TelegramSourceConfig, DiscordConfig } from '@job-radar/config';
+import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
+import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
+import type { TelegramSourceConfig, DiscordConfig } from '@openjob/config';
 import {
   createTelegramSourceRuntime,
   TELEGRAM_SOURCE_ID,
@@ -19,7 +19,7 @@ import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
 const { Pool } = pg;
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+  process.env.DATABASE_URL ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 
 let pool: pg.Pool;
 let repo: OpportunityRepository;
@@ -101,7 +101,7 @@ function discordMessage(messageId: string, content: string): unknown {
 
 beforeAll(async () => {
   await runMigrations(DATABASE_URL);
-  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'job-radar-cross-source-e2e' });
+  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'openjob-cross-source-e2e' });
   repo = new OpportunityRepository(pool);
 });
 
@@ -157,7 +157,7 @@ describe('CROSS-SOURCE-E2E: Telegram + Discord isolation and shared pipeline', (
       op: DiscordOp.DISPATCH,
       t: 'READY',
       s: 1,
-      d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'JobRadarBot' } },
+      d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'OpenJobBot' } },
     });
     // Wait for Discord connector to reach RUNNING state.
     for (let i = 0; i < 10; i++) {
@@ -215,7 +215,7 @@ describe('CROSS-SOURCE-E2E: Telegram + Discord isolation and shared pipeline', (
       op: DiscordOp.DISPATCH,
       t: 'READY',
       s: 1,
-      d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'JobRadarBot' } },
+      d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'OpenJobBot' } },
     });
     // Wait for Discord connector to reach RUNNING state.
     for (let i = 0; i < 10; i++) {
@@ -274,7 +274,7 @@ describe('CROSS-SOURCE-E2E: Telegram + Discord isolation and shared pipeline', (
       op: DiscordOp.DISPATCH,
       t: 'READY',
       s: 1,
-      d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'JobRadarBot' } },
+      d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'OpenJobBot' } },
     });
     // Wait for Discord connector to reach RUNNING state.
     for (let i = 0; i < 10; i++) {

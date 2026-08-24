@@ -32,10 +32,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createMastodonMetrics(registry: Registry): MastodonMetrics {
   const connections = getOrCreate(
     registry,
-    'jobradar_mastodon_connections',
+    'openjob_mastodon_connections',
     () =>
       new Gauge({
-        name: 'jobradar_mastodon_connections',
+        name: 'openjob_mastodon_connections',
         help: 'Whether each Mastodon instance stream is connected (1) or not (0)',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -44,10 +44,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const reconnectsTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_reconnects_total',
+    'openjob_mastodon_reconnects_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_reconnects_total',
+        name: 'openjob_mastodon_reconnects_total',
         help: 'Total Mastodon streaming reconnects',
         registers: [registry],
         labelNames: ['instance_id', 'reason'],
@@ -56,10 +56,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const eventsTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_events_total',
+    'openjob_mastodon_events_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_events_total',
+        name: 'openjob_mastodon_events_total',
         help: 'Total Mastodon streaming events received',
         registers: [registry],
         labelNames: ['instance_id', 'stream'],
@@ -68,10 +68,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const candidatesTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_candidates_total',
+    'openjob_mastodon_candidates_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_candidates_total',
+        name: 'openjob_mastodon_candidates_total',
         help: 'Total Mastodon statuses passing CandidateGate',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -80,10 +80,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const ingestedTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_ingested_total',
+    'openjob_mastodon_ingested_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_ingested_total',
+        name: 'openjob_mastodon_ingested_total',
         help: 'Total Mastodon statuses sent through the ingestion boundary',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -92,10 +92,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const invalidEventsTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_invalid_events_total',
+    'openjob_mastodon_invalid_events_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_invalid_events_total',
+        name: 'openjob_mastodon_invalid_events_total',
         help: 'Total Mastodon events rejected by schema validation',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -104,10 +104,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const authErrorsTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_auth_errors_total',
+    'openjob_mastodon_auth_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_auth_errors_total',
+        name: 'openjob_mastodon_auth_errors_total',
         help: 'Total Mastodon authentication/permission errors',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -116,10 +116,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const rateLimitsTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_rate_limits_total',
+    'openjob_mastodon_rate_limits_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_rate_limits_total',
+        name: 'openjob_mastodon_rate_limits_total',
         help: 'Total Mastodon rate-limit (429) responses',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -128,10 +128,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const connectionErrorsTotal = getOrCreate(
     registry,
-    'jobradar_mastodon_connection_errors_total',
+    'openjob_mastodon_connection_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_mastodon_connection_errors_total',
+        name: 'openjob_mastodon_connection_errors_total',
         help: 'Total Mastodon streaming connection errors',
         registers: [registry],
         labelNames: ['instance_id', 'category'],
@@ -140,10 +140,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const eventLagSeconds = getOrCreate(
     registry,
-    'jobradar_mastodon_event_lag_seconds',
+    'openjob_mastodon_event_lag_seconds',
     () =>
       new Histogram({
-        name: 'jobradar_mastodon_event_lag_seconds',
+        name: 'openjob_mastodon_event_lag_seconds',
         help: 'Mastodon event lag: detectedAt - createdAt',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -153,10 +153,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const lastEventTimestamp = getOrCreate(
     registry,
-    'jobradar_mastodon_last_event_timestamp_seconds',
+    'openjob_mastodon_last_event_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_mastodon_last_event_timestamp_seconds',
+        name: 'openjob_mastodon_last_event_timestamp_seconds',
         help: 'Unix timestamp of the last received Mastodon event',
         registers: [registry],
         labelNames: ['instance_id'],
@@ -165,10 +165,10 @@ export function createMastodonMetrics(registry: Registry): MastodonMetrics {
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_mastodon_connector_state',
+    'openjob_mastodon_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_mastodon_connector_state',
+        name: 'openjob_mastodon_connector_state',
         help: 'Mastodon aggregate connector health state (disabled=0, starting=1, running=2, connecting=3, reconnecting=4, degraded=5, rate_limited=6, auth_required=7, failed=8, stopped=9)',
         registers: [registry],
       }),

@@ -59,7 +59,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            cd /opt/job-radar
+            cd /opt/openjob
             docker compose -f infra/deploy/compose.vps.yaml pull
             docker compose -f infra/deploy/compose.vps.yaml up -d --remove-orphans
             docker compose -f infra/deploy/compose.vps.yaml ps

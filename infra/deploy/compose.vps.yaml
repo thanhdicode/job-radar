@@ -1,4 +1,4 @@
-name: job-radar-vps
+name: openjob-vps
 
 services:
   caddy:
@@ -24,7 +24,7 @@ services:
       retries: 3
 
   server:
-    image: ${DOCKER_REGISTRY:-ghcr.io}/${DOCKER_IMAGE:-job-radar}/server:${VERSION:-latest}
+    image: ${DOCKER_REGISTRY:-ghcr.io}/${DOCKER_IMAGE:-openjob}/server:${VERSION:-latest}
     container_name: server
     env_file:
       - .env
@@ -54,8 +54,8 @@ services:
     image: postgres:18-alpine
     container_name: postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-jobradar}
-      POSTGRES_USER: ${POSTGRES_USER:-jobradar}
+      POSTGRES_DB: ${POSTGRES_DB:-openjob}
+      POSTGRES_USER: ${POSTGRES_USER:-openjob}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -66,7 +66,7 @@ services:
     networks:
       - backend
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobradar}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openjob}"]
       interval: 10s
       timeout: 5s
       retries: 5

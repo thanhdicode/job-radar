@@ -11,11 +11,11 @@
  *  - Weights are clamped to the [MIN_WEIGHT, MAX_WEIGHT] band.
  */
 import type pg from 'pg';
-import type { Logger, Registry } from '@job-radar/observability';
-import { FeedbackAction } from '@job-radar/contracts';
-import type { ScoringFeedback, FeedbackStats } from '@job-radar/contracts';
-import { CATEGORY_WEIGHTS } from '@job-radar/core';
-import type { FeedbackStore } from '@job-radar/core';
+import type { Logger, Registry } from '@openjob/observability';
+import { FeedbackAction } from '@openjob/contracts';
+import type { ScoringFeedback, FeedbackStats } from '@openjob/contracts';
+import { CATEGORY_WEIGHTS } from '@openjob/core';
+import type { FeedbackStore } from '@openjob/core';
 import { createFeedbackMetrics, type FeedbackMetrics } from './feedback-metrics.js';
 
 /** Minimum allowed value for an adjusted category weight. */

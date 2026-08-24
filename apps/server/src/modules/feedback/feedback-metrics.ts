@@ -5,7 +5,7 @@
  * users are responding to scored opportunities and detect drift.
  */
 import { Counter, type Metric, type Registry } from 'prom-client';
-import type { FeedbackAction } from '@job-radar/contracts';
+import type { FeedbackAction } from '@openjob/contracts';
 
 export interface FeedbackMetrics {
   /** Increment the counter for a single feedback action. */
@@ -22,19 +22,19 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
  * Create feedback Prometheus counters bound to the given registry.
  *
  * Counters:
- *  - jobradar_feedback_total{action="NOT_RELEVANT"}
- *  - jobradar_feedback_total{action="CONTACTED"}
- *  - jobradar_feedback_total{action="WON"}
- *  - jobradar_feedback_total{action="LOST"}
- *  - jobradar_feedback_total{action="SAVED"}
+ *  - openjob_feedback_total{action="NOT_RELEVANT"}
+ *  - openjob_feedback_total{action="CONTACTED"}
+ *  - openjob_feedback_total{action="WON"}
+ *  - openjob_feedback_total{action="LOST"}
+ *  - openjob_feedback_total{action="SAVED"}
  */
 export function createFeedbackMetrics(registry: Registry): FeedbackMetrics {
   const feedbackTotal = getOrCreate(
     registry,
-    'jobradar_feedback_total',
+    'openjob_feedback_total',
     () =>
       new Counter({
-        name: 'jobradar_feedback_total',
+        name: 'openjob_feedback_total',
         help: 'Total scoring feedback actions recorded',
         registers: [registry],
         labelNames: ['action'],

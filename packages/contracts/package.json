@@ -1,5 +1,5 @@
 {
-  "name": "@job-radar/contracts",
+  "name": "@openjob/contracts",
   "version": "0.0.0",
   "private": true,
   "type": "module",

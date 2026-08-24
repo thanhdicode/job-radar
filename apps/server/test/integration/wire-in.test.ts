@@ -4,14 +4,14 @@ import {
   createPool,
   OpportunityRepository,
   runMigrations,
-} from '@job-radar/database';
+} from '@openjob/database';
 import {
   ExactDedupEngine,
   SystemClock,
   processOpportunity,
-} from '@job-radar/core';
-import { FeedbackAction } from '@job-radar/contracts';
-import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
+} from '@openjob/core';
+import { FeedbackAction } from '@openjob/contracts';
+import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
 import { createSyntheticEvent } from '../../src/modules/connectors/synthetic.js';
 import { PostgresFeedbackStore } from '../../src/modules/feedback/postgres-feedback-store.js';
@@ -24,7 +24,7 @@ import { CostGuard } from '../../src/modules/enrichment/cost-guard.js';
 
 const { Pool } = pg;
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
-const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 
 let pool: pg.Pool;
 let repo: OpportunityRepository;
@@ -37,7 +37,7 @@ const logger = createLogger({ level: 'silent' });
 
 beforeAll(async () => {
   await runMigrations(DATABASE_URL);
-  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'job-radar-test' });
+  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'openjob-test' });
   repo = new OpportunityRepository(pool);
   await ensureEnrichmentTable(pool);
 });

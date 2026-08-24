@@ -37,4 +37,4 @@ gunzip -c "${BACKUP_FILE}" | psql "${DATABASE_URL}" 2>&1
 
 echo "[restore] done"
 echo "[restore] verifying: running migration status check..."
-pnpm --filter @job-radar/database exec tsx src/migrate-status.ts 2>/dev/null || true
+pnpm --filter @openjob/database exec tsx src/migrate-status.ts 2>/dev/null || true

@@ -1,5 +1,5 @@
 {
-  "name": "@job-radar/server",
+  "name": "@openjob/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -22,11 +22,11 @@
   "dependencies": {
     "@fastify/cors": "^11.3.0",
     "@fastify/rate-limit": "^11.2.0",
-    "@job-radar/config": "workspace:*",
-    "@job-radar/contracts": "workspace:*",
-    "@job-radar/core": "workspace:*",
-    "@job-radar/database": "workspace:*",
-    "@job-radar/observability": "workspace:*",
+    "@openjob/config": "workspace:*",
+    "@openjob/contracts": "workspace:*",
+    "@openjob/core": "workspace:*",
+    "@openjob/database": "workspace:*",
+    "@openjob/observability": "workspace:*",
     "bullmq": "^5.21.0",
     "fastify": "^5.2.0",
     "grammy": "^1.30.0",

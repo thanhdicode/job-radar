@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createPool, OpportunityRepository, runMigrations } from '@job-radar/database';
+import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
 import type { Pool } from 'pg';
-import { processOpportunity } from '@job-radar/core';
-import { ExactDedupEngine, SystemClock } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
+import { processOpportunity } from '@openjob/core';
+import { ExactDedupEngine, SystemClock } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 
-const DATABASE_URL = process.env['DATABASE_URL'] ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+const DATABASE_URL = process.env['DATABASE_URL'] ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 
 describe('RESTART-IDEMPOTENCY: events survive restart and are deduplicated', () => {

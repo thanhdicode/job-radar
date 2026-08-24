@@ -1,11 +1,11 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { AndroidBridgeRepository, AndroidDevice, NotificationEventRow } from './bridge-repository.js';
-import type { AndroidBridgeConfig } from '@job-radar/config';
+import type { AndroidBridgeConfig } from '@openjob/config';
 import { bridgeError } from './bridge-errors.js';
 import type { NotificationEventInput, PairingRequest, HeartbeatInput } from './bridge-schemas.js';
-import type { RawOpportunityEvent } from '@job-radar/contracts';
-import type { ProcessDeps } from '@job-radar/core';
-import { processOpportunity } from '@job-radar/core';
+import type { RawOpportunityEvent } from '@openjob/contracts';
+import type { ProcessDeps } from '@openjob/core';
+import { processOpportunity } from '@openjob/core';
 
 /**
  * In-memory nonce replay protection with TTL.

@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { createMetricsRegistry, createLogger } from '@job-radar/observability';
+import { createMetricsRegistry, createLogger } from '@openjob/observability';
 import { DiscordOp, DiscordCloseCode, DiscordIntent } from './discord-types.js';
 import { DiscordGatewayClient, computeIntents } from './discord-gateway-client.js';
 import { FakeDiscordTransport } from './fake-discord-transport.js';
@@ -37,7 +37,7 @@ function readyEvent(sessionId = 'session-1', botUserId = 'bot-1'): unknown {
     op: DiscordOp.DISPATCH,
     t: 'READY',
     s: 1,
-    d: { v: 10, session_id: sessionId, user: { id: botUserId, username: 'JobRadarBot' } },
+    d: { v: 10, session_id: sessionId, user: { id: botUserId, username: 'OpenJobBot' } },
   };
 }
 

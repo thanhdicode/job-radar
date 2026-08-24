@@ -1,4 +1,4 @@
-import type { Clock } from '@job-radar/contracts';
+import type { Clock } from '@openjob/contracts';
 
 export class SystemClock implements Clock {
   now(): Date {

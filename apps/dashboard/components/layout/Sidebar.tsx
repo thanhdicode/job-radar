@@ -32,7 +32,7 @@ export function Sidebar() {
           <Radar className="w-6 h-6 animate-pulse" />
         </div>
         <div>
-          <h1 className="font-bold text-lg leading-none tracking-wider text-white">JobRadar</h1>
+          <h1 className="font-bold text-lg leading-none tracking-wider text-white">OpenJob</h1>
           <span className="text-[10px] text-[#00D4FF] tracking-widest uppercase font-semibold">Intelligence</span>
         </div>
       </div>

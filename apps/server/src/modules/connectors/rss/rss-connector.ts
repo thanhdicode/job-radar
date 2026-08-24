@@ -1,7 +1,7 @@
-import type { Logger } from '@job-radar/observability';
-import type { RawOpportunityEvent } from '@job-radar/contracts';
-import type { ProcessDeps } from '@job-radar/core';
-import { processOpportunity } from '@job-radar/core';
+import type { Logger } from '@openjob/observability';
+import type { RawOpportunityEvent } from '@openjob/contracts';
+import type { ProcessDeps } from '@openjob/core';
+import { processOpportunity } from '@openjob/core';
 import type { RssFeedConfig } from './rss-schemas.js';
 import { rssFeedSchema, atomFeedSchema } from './rss-schemas.js';
 import { RssFeedClient, parseXml, type FeedCheckpoint } from './rss-feed-client.js';

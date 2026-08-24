@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { FakeProvider, DisabledProvider } from './enrichment-providers.js';
 import { CostGuard } from './cost-guard.js';
 import { enrichmentResultSchema } from './enrichment-schemas.js';
-import { createLogger } from '@job-radar/observability';
+import { createLogger } from '@openjob/observability';
 
 describe('enrichment-providers', () => {
 

@@ -1,6 +1,6 @@
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
-import type { Logger } from '@job-radar/observability';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
+import type { Logger } from '@openjob/observability';
 import type { FbBrowserMetrics } from './fb-browser-metrics.js';
 import { setFbBrowserStateGauge } from './fb-browser-metrics.js';
 import { mapFbPost } from './fb-browser-mapper.js';

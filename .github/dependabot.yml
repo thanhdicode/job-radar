@@ -5,7 +5,7 @@ updates:
       interval: "weekly"
     open-pull-requests-limit: 10
     reviewers:
-      - "job-radar/maintainers"
+      - "openjob/maintainers"
     labels:
       - "dependencies"
       - "automerged"

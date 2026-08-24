@@ -1,5 +1,5 @@
-import type { Logger, Registry } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
+import type { Logger, Registry } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
 import type { ConnectorHealthProvider } from '../../health/routes.js';
 import { JobSpyClient, type JobSpySearchSpec } from './jobspy-client.js';
 import { JobSpyConnector } from './jobspy-connector.js';

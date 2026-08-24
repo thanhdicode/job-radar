@@ -18,13 +18,13 @@ try {
 }
 
 /**
- * JobRadar dashboard E2E suite.
+ * OpenJob dashboard E2E suite.
  *
  * Boots the REAL stack: Fastify API (port 4000, reads repo .env via
  * loadLocalEnv) + Next.js dev server (port 3001) with same-origin rewrites
  * to the API — mirroring the production Caddy layout.
  *
- * Run: pnpm --filter @job-radar/dashboard test:e2e
+ * Run: pnpm --filter @openjob/dashboard test:e2e
  * Requires: postgres + valkey up (docker compose up -d postgres valkey)
  */
 export default defineConfig({
@@ -41,7 +41,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'pnpm --filter @job-radar/server exec tsx src/server.ts',
+      command: 'pnpm --filter @openjob/server exec tsx src/server.ts',
       port: 4000,
       reuseExistingServer: true,
       timeout: 60_000,

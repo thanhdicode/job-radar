@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { CompiledXRule, RemoteXRule } from './x-types.js';
 import { parseRuleMutation, parseRulesList } from './x-schemas.js';
 import { XApiError, classifyHttpStatus, classifyNetworkError } from './x-errors.js';

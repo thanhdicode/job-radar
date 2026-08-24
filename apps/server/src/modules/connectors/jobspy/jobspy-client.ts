@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { jobspyJobSchema } from './jobspy-schemas.js';
 import { jobspyResponseSchema } from './jobspy-schemas.js';
 

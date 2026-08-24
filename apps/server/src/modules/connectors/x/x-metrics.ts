@@ -37,57 +37,57 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 }
 
 export function createXMetrics(registry: Registry): XMetrics {
-  const connected = getOrCreate(registry, 'jobradar_x_connected', () => new Gauge({
-    name: 'jobradar_x_connected',
+  const connected = getOrCreate(registry, 'openjob_x_connected', () => new Gauge({
+    name: 'openjob_x_connected',
     help: 'Whether the X filtered stream is connected',
     registers: [registry],
   })) as Gauge<string>;
-  const streamConnectionsTotal = counter(registry, 'jobradar_x_stream_connections_total', 'Total X stream connections');
-  const streamReconnectsTotal = counter(registry, 'jobradar_x_stream_reconnects_total', 'Total X stream reconnects', ['reason']);
-  const streamErrorsTotal = counter(registry, 'jobradar_x_stream_errors_total', 'Total X stream errors', ['category']);
-  const postsReceivedTotal = counter(registry, 'jobradar_x_posts_received_total', 'Total X posts received');
-  const candidatesTotal = counter(registry, 'jobradar_x_candidates_total', 'Total X posts passing CandidateGate');
-  const ingestedTotal = counter(registry, 'jobradar_x_ingested_total', 'Total X posts sent to processOpportunity');
-  const invalidEventsTotal = counter(registry, 'jobradar_x_invalid_events_total', 'Total invalid X stream payloads');
-  const authErrorsTotal = counter(registry, 'jobradar_x_auth_errors_total', 'Total X auth errors');
-  const rateLimitsTotal = counter(registry, 'jobradar_x_rate_limits_total', 'Total X rate limits');
-  const detectionDelaySeconds = getOrCreate(registry, 'jobradar_x_detection_delay_seconds', () => new Histogram({
-    name: 'jobradar_x_detection_delay_seconds',
+  const streamConnectionsTotal = counter(registry, 'openjob_x_stream_connections_total', 'Total X stream connections');
+  const streamReconnectsTotal = counter(registry, 'openjob_x_stream_reconnects_total', 'Total X stream reconnects', ['reason']);
+  const streamErrorsTotal = counter(registry, 'openjob_x_stream_errors_total', 'Total X stream errors', ['category']);
+  const postsReceivedTotal = counter(registry, 'openjob_x_posts_received_total', 'Total X posts received');
+  const candidatesTotal = counter(registry, 'openjob_x_candidates_total', 'Total X posts passing CandidateGate');
+  const ingestedTotal = counter(registry, 'openjob_x_ingested_total', 'Total X posts sent to processOpportunity');
+  const invalidEventsTotal = counter(registry, 'openjob_x_invalid_events_total', 'Total invalid X stream payloads');
+  const authErrorsTotal = counter(registry, 'openjob_x_auth_errors_total', 'Total X auth errors');
+  const rateLimitsTotal = counter(registry, 'openjob_x_rate_limits_total', 'Total X rate limits');
+  const detectionDelaySeconds = getOrCreate(registry, 'openjob_x_detection_delay_seconds', () => new Histogram({
+    name: 'openjob_x_detection_delay_seconds',
     help: 'X detection delay: receivedAt - post created_at',
     registers: [registry],
     buckets: LAG_BUCKETS,
   })) as Histogram<string>;
-  const lastEventTimestamp = getOrCreate(registry, 'jobradar_x_last_event_timestamp_seconds', () => new Gauge({
-    name: 'jobradar_x_last_event_timestamp_seconds',
+  const lastEventTimestamp = getOrCreate(registry, 'openjob_x_last_event_timestamp_seconds', () => new Gauge({
+    name: 'openjob_x_last_event_timestamp_seconds',
     help: 'Unix timestamp of the last X event or keepalive observed',
     registers: [registry],
   })) as Gauge<string>;
-  const ruleCount = getOrCreate(registry, 'jobradar_x_rule_count', () => new Gauge({
-    name: 'jobradar_x_rule_count',
+  const ruleCount = getOrCreate(registry, 'openjob_x_rule_count', () => new Gauge({
+    name: 'openjob_x_rule_count',
     help: 'Number of compiled managed X rules',
     registers: [registry],
   })) as Gauge<string>;
-  const ruleReconcileTotal = counter(registry, 'jobradar_x_rule_reconcile_total', 'Total X rule reconciliations', ['result']);
-  const ruleAddTotal = counter(registry, 'jobradar_x_rule_add_total', 'Total X rules added');
-  const ruleDeleteTotal = counter(registry, 'jobradar_x_rule_delete_total', 'Total X rules deleted');
-  const ruleErrorsTotal = counter(registry, 'jobradar_x_rule_errors_total', 'Total X rule errors', ['category']);
-  const usageDailyPosts = getOrCreate(registry, 'jobradar_x_usage_daily_posts', () => new Gauge({
-    name: 'jobradar_x_usage_daily_posts',
+  const ruleReconcileTotal = counter(registry, 'openjob_x_rule_reconcile_total', 'Total X rule reconciliations', ['result']);
+  const ruleAddTotal = counter(registry, 'openjob_x_rule_add_total', 'Total X rules added');
+  const ruleDeleteTotal = counter(registry, 'openjob_x_rule_delete_total', 'Total X rules deleted');
+  const ruleErrorsTotal = counter(registry, 'openjob_x_rule_errors_total', 'Total X rule errors', ['category']);
+  const usageDailyPosts = getOrCreate(registry, 'openjob_x_usage_daily_posts', () => new Gauge({
+    name: 'openjob_x_usage_daily_posts',
     help: 'Estimated X delivered Posts in the current UTC day',
     registers: [registry],
   })) as Gauge<string>;
-  const usageMonthlyPosts = getOrCreate(registry, 'jobradar_x_usage_monthly_posts', () => new Gauge({
-    name: 'jobradar_x_usage_monthly_posts',
+  const usageMonthlyPosts = getOrCreate(registry, 'openjob_x_usage_monthly_posts', () => new Gauge({
+    name: 'openjob_x_usage_monthly_posts',
     help: 'Estimated X delivered Posts in the current UTC month',
     registers: [registry],
   })) as Gauge<string>;
-  const costGuardSoftLimitTotal = counter(registry, 'jobradar_x_cost_guard_soft_limit_total', 'Total X cost soft-limit transitions', ['window']);
-  const costGuardHardLimitTotal = counter(registry, 'jobradar_x_cost_guard_hard_limit_total', 'Total X cost hard-limit transitions', ['window']);
-  const ruleMatchedPostsTotal = counter(registry, 'jobradar_x_rule_matched_posts_total', 'X posts matched per managed rule tag', ['rule_tag']);
-  const ruleCandidatePostsTotal = counter(registry, 'jobradar_x_rule_candidate_posts_total', 'X candidates per managed rule tag', ['rule_tag']);
-  const ruleAlertPostsTotal = counter(registry, 'jobradar_x_rule_alert_posts_total', 'X alerted posts per managed rule tag', ['rule_tag']);
-  const connectorState = getOrCreate(registry, 'jobradar_x_connector_state', () => new Gauge({
-    name: 'jobradar_x_connector_state',
+  const costGuardSoftLimitTotal = counter(registry, 'openjob_x_cost_guard_soft_limit_total', 'Total X cost soft-limit transitions', ['window']);
+  const costGuardHardLimitTotal = counter(registry, 'openjob_x_cost_guard_hard_limit_total', 'Total X cost hard-limit transitions', ['window']);
+  const ruleMatchedPostsTotal = counter(registry, 'openjob_x_rule_matched_posts_total', 'X posts matched per managed rule tag', ['rule_tag']);
+  const ruleCandidatePostsTotal = counter(registry, 'openjob_x_rule_candidate_posts_total', 'X candidates per managed rule tag', ['rule_tag']);
+  const ruleAlertPostsTotal = counter(registry, 'openjob_x_rule_alert_posts_total', 'X alerted posts per managed rule tag', ['rule_tag']);
+  const connectorState = getOrCreate(registry, 'openjob_x_connector_state', () => new Gauge({
+    name: 'openjob_x_connector_state',
     help: 'X connector health state gauge',
     registers: [registry],
   })) as Gauge<string>;

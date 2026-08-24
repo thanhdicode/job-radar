@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { BridgeService } from './bridge-service.js';
-import type { AndroidBridgeConfig } from '@job-radar/config';
+import type { AndroidBridgeConfig } from '@openjob/config';
 import {
   pairingRequestSchema,
   notificationEventSchema,

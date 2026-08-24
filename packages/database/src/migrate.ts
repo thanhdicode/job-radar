@@ -1,5 +1,5 @@
 import { runMigrations } from './migrator.js';
-import { loadLocalEnv } from '@job-radar/config';
+import { loadLocalEnv } from '@openjob/config';
 
 loadLocalEnv();
 

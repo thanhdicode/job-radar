@@ -12,7 +12,7 @@ const event: XStreamEvent = {
     conversation_id: '999',
     edit_history_tweet_ids: ['111', '222', '333'],
   },
-  matching_rules: [{ id: 'remote-rule', tag: 'jobradar:v1:en:web:01' }],
+  matching_rules: [{ id: 'remote-rule', tag: 'openjob:v1:en:web:01' }],
   includes: { users: [{ id: '42', username: 'buyer_test', name: 'Buyer Test' }] },
 };
 
@@ -26,7 +26,7 @@ describe('X mapper', () => {
     expect(raw.sourceEventId).toBe('111');
     expect(raw.author?.username).toBe('buyer_test');
     expect(raw.content.canonicalUrl).toBe('https://x.com/buyer_test/status/333');
-    expect(raw.platform.queryTags).toEqual(['jobradar:v1:en:web:01']);
+    expect(raw.platform.queryTags).toEqual(['openjob:v1:en:web:01']);
   });
 
   it('builds only safe permalinks', () => {

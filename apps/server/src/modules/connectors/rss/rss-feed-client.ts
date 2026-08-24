@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 
 /**
  * RSS/Atom feed client with conditional GET (ETag / If-Modified-Since).
@@ -36,7 +36,7 @@ export class RssFeedClient {
     try {
       const headers: Record<string, string> = {
         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*',
-        'User-Agent': 'JobRadar/1.0 (RSS Feed Monitor)',
+        'User-Agent': 'OpenJob/1.0 (RSS Feed Monitor)',
       };
       if (checkpoint?.etag) {
         headers['If-None-Match'] = checkpoint.etag;

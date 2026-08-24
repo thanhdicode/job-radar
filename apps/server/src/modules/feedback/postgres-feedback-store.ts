@@ -1,6 +1,6 @@
-import { FeedbackAction } from '@job-radar/contracts';
-import type { ScoringFeedback, FeedbackStats } from '@job-radar/contracts';
-import type { FeedbackStore } from '@job-radar/core';
+import { FeedbackAction } from '@openjob/contracts';
+import type { ScoringFeedback, FeedbackStats } from '@openjob/contracts';
+import type { FeedbackStore } from '@openjob/core';
 import type { Pool } from 'pg';
 
 function emptyByAction(): Record<FeedbackAction, number> {

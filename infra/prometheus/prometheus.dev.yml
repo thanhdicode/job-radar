@@ -10,7 +10,7 @@ rule_files:
 # host.docker.internal. Production (compose.prod.yaml) keeps the real
 # `server` service target and mounts the original prometheus.yml.
 scrape_configs:
-  - job_name: job-radar-server
+  - job_name: openjob-server
     static_configs:
       - targets: ["host.docker.internal:9464"]
     metrics_path: /metrics

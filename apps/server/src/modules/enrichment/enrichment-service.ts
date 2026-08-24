@@ -1,10 +1,10 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { EnrichmentProvider } from './enrichment-providers.js';
 import { CostGuard } from './cost-guard.js';
 import type { EnrichmentInput, EnrichmentResult } from './enrichment-schemas.js';
 import { enrichmentResultSchema } from './enrichment-schemas.js';
 import type { Pool } from 'pg';
-import type { NotificationDispatcher } from '@job-radar/contracts';
+import type { NotificationDispatcher } from '@openjob/contracts';
 
 /**
  * Enrichment service — orchestrates async AI enrichment.

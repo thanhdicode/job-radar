@@ -1,5 +1,5 @@
 {
-  "name": "@job-radar/dashboard",
+  "name": "@openjob/dashboard",
   "version": "1.0.0",
   "private": true,
   "description": "Job Radar control-plane dashboard (Next.js). Never participates in the hot ingestion/alert path.",

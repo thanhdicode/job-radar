@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { NormalizedObservation } from '@job-radar/contracts';
+import type { NormalizedObservation } from '@openjob/contracts';
 
 export interface DedupFingerprints {
   fingerprintExact: string;

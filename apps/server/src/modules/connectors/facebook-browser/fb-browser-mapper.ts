@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent, ConnectorType } from '@job-radar/contracts';
+import type { RawOpportunityEvent, ConnectorType } from '@openjob/contracts';
 import type { MatchedJobData } from './fb-browser-schemas.js';
 
 export const FB_BROWSER_PARSER_VERSION = 'fb-browser-v1';

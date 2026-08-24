@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import type { XStreamEvent, XUser } from './x-types.js';
 import { X_PARSER_VERSION } from './x-types.js';
 

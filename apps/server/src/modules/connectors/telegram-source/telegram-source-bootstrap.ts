@@ -1,7 +1,7 @@
-import type { Registry } from '@job-radar/observability';
-import type { Logger } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
-import type { TelegramSourceConfig } from '@job-radar/config';
+import type { Registry } from '@openjob/observability';
+import type { Logger } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
+import type { TelegramSourceConfig } from '@openjob/config';
 import type { ConnectorHealthProvider } from '../../health/routes.js';
 import { createTelegramSourceMetrics } from './telegram-source-metrics.js';
 import { TelegramSourceConnector } from './telegram-source-connector.js';

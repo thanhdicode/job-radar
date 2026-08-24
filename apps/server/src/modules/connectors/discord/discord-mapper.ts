@@ -1,5 +1,5 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
-import type { DiscordAllowedGuild } from '@job-radar/config';
+import type { RawOpportunityEvent } from '@openjob/contracts';
+import type { DiscordAllowedGuild } from '@openjob/config';
 import { DISCORD_PARSER_VERSION, type AdmittedDiscordMessage } from './discord-types.js';
 import { discordPermalink, discordSourceEventId } from './discord-allowlist.js';
 

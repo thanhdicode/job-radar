@@ -1,4 +1,4 @@
-# JobRadar JobSpy sidecar — bounded wrapper around the jobspy scraper library.
+# OpenJob JobSpy sidecar — bounded wrapper around the jobspy scraper library.
 FROM python:3.12-slim
 
 WORKDIR /app

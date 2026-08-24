@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import type { JobBoardPost } from './jobboards-types.js';
 
 /**

@@ -2,7 +2,7 @@ import type {
   NotificationIntent,
   NotificationReceipt,
   NotificationDispatcher,
-} from '@job-radar/contracts';
+} from '@openjob/contracts';
 import { renderAlert, type RenderedMessage } from './renderer.js';
 
 export interface FakeNotifierCall {

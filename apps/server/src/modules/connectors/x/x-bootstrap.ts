@@ -1,7 +1,7 @@
 import type pg from 'pg';
-import type { XConfig } from '@job-radar/config';
-import type { ProcessDeps } from '@job-radar/core';
-import type { Logger, Registry } from '@job-radar/observability';
+import type { XConfig } from '@openjob/config';
+import type { ProcessDeps } from '@openjob/core';
+import type { Logger, Registry } from '@openjob/observability';
 import type { ConnectorHealthProvider } from '../../health/routes.js';
 import { createXMetrics } from './x-metrics.js';
 import { XRuleClient } from './x-rule-client.js';

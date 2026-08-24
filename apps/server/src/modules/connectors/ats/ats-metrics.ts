@@ -3,7 +3,7 @@ import { Counter, Gauge, type Metric, type Registry } from 'prom-client';
 /**
  * Prometheus metrics for the ATS connector.
  *
- * Metric names follow the `jobradar_*` convention. All metrics are registered
+ * Metric names follow the `openjob_*` convention. All metrics are registered
  * against the shared registry passed in at construction time.
  */
 
@@ -38,10 +38,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createAtsMetrics(registry: Registry): AtsMetrics {
   const companiesPolled = getOrCreate(
     registry,
-    'jobradar_ats_companies_polled_total',
+    'openjob_ats_companies_polled_total',
     () =>
       new Counter({
-        name: 'jobradar_ats_companies_polled_total',
+        name: 'openjob_ats_companies_polled_total',
         help: 'Total ATS companies polled',
         registers: [registry],
         labelNames: ['ats'],
@@ -50,10 +50,10 @@ export function createAtsMetrics(registry: Registry): AtsMetrics {
 
   const jobsProcessed = getOrCreate(
     registry,
-    'jobradar_ats_jobs_processed_total',
+    'openjob_ats_jobs_processed_total',
     () =>
       new Counter({
-        name: 'jobradar_ats_jobs_processed_total',
+        name: 'openjob_ats_jobs_processed_total',
         help: 'Total ATS jobs processed through the ingestion boundary',
         registers: [registry],
         labelNames: ['ats'],
@@ -62,10 +62,10 @@ export function createAtsMetrics(registry: Registry): AtsMetrics {
 
   const jobsDuplicated = getOrCreate(
     registry,
-    'jobradar_ats_jobs_duplicated_total',
+    'openjob_ats_jobs_duplicated_total',
     () =>
       new Counter({
-        name: 'jobradar_ats_jobs_duplicated_total',
+        name: 'openjob_ats_jobs_duplicated_total',
         help: 'Total ATS jobs deduplicated (already seen)',
         registers: [registry],
         labelNames: ['ats'],
@@ -74,10 +74,10 @@ export function createAtsMetrics(registry: Registry): AtsMetrics {
 
   const errorsTotal = getOrCreate(
     registry,
-    'jobradar_ats_errors_total',
+    'openjob_ats_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_ats_errors_total',
+        name: 'openjob_ats_errors_total',
         help: 'Total ATS connector errors',
         registers: [registry],
         labelNames: ['ats', 'kind'],
@@ -86,10 +86,10 @@ export function createAtsMetrics(registry: Registry): AtsMetrics {
 
   const lastPollTimestamp = getOrCreate(
     registry,
-    'jobradar_ats_last_poll_timestamp_seconds',
+    'openjob_ats_last_poll_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_ats_last_poll_timestamp_seconds',
+        name: 'openjob_ats_last_poll_timestamp_seconds',
         help: 'Unix timestamp of the last successful ATS poll',
         registers: [registry],
       }),
@@ -97,10 +97,10 @@ export function createAtsMetrics(registry: Registry): AtsMetrics {
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_ats_connector_state',
+    'openjob_ats_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_ats_connector_state',
+        name: 'openjob_ats_connector_state',
         help: 'ATS connector health state (disabled=0, starting=1, running=2, connecting=3, reconnecting=4, degraded=5, rate_limited=6, auth_required=7, failed=8, stopped=9)',
         registers: [registry],
       }),

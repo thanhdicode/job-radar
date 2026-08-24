@@ -8,7 +8,7 @@ import type {
   Clock,
   ProcessResult,
   ProcessOutcome,
-} from '@job-radar/contracts';
+} from '@openjob/contracts';
 import { normalizeEvent } from './normalizer.js';
 import { scoreObservation } from './scoring.js';
 import { computeCanonicalDedupKey } from './dedup-key.js';

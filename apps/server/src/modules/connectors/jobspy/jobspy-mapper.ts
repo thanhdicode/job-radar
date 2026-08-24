@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import type { JobSpyJob } from './jobspy-client.js';
 
 /**

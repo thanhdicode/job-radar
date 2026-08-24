@@ -1,7 +1,7 @@
 import type pg from 'pg';
-import type { Logger, Registry } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
-import type { ThreadsConfig } from '@job-radar/config';
+import type { Logger, Registry } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
+import type { ThreadsConfig } from '@openjob/config';
 import { createThreadsMetrics, type ThreadsMetrics } from './threads-metrics.js';
 import { ThreadsClient } from './threads-client.js';
 import { ThreadsCheckpointStore } from './threads-checkpoint.js';

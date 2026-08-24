@@ -1,6 +1,6 @@
-import type { Logger } from '@job-radar/observability';
-import type { ConnectorHealth, ConnectorState, ProcessResult } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
+import type { Logger } from '@openjob/observability';
+import type { ConnectorHealth, ConnectorState, ProcessResult } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
 import type { ThreadsMetrics } from './threads-metrics.js';
 import { setConnectorStateGauge } from './threads-metrics.js';
 import { ThreadsClient, type KeywordSearchParams } from './threads-client.js';

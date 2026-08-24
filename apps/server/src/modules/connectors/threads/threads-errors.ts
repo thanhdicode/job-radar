@@ -6,7 +6,7 @@
  * immediately on auth/permission/config problems.
  */
 
-import type { ConnectorErrorCode } from '@job-radar/contracts';
+import type { ConnectorErrorCode } from '@openjob/contracts';
 
 export type ThreadsErrorCategory =
   | 'AUTH_INVALID'

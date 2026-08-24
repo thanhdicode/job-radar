@@ -3,7 +3,7 @@ import { Counter, Gauge, Histogram, type Metric, type Registry } from 'prom-clie
 /**
  * Prometheus metrics for the Threads connector.
  *
- * Metric names follow the existing `jobradar_*` convention. Labels use stable
+ * Metric names follow the existing `openjob_*` convention. Labels use stable
  * query ids (never raw query text) to keep cardinality bounded.
  *
  * Creation is idempotent: if a metric is already registered on the registry
@@ -33,10 +33,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
   const queryDuration = getOrCreate(
     registry,
-    'jobradar_threads_query_duration_seconds',
+    'openjob_threads_query_duration_seconds',
     () =>
       new Histogram({
-        name: 'jobradar_threads_query_duration_seconds',
+        name: 'openjob_threads_query_duration_seconds',
         help: 'Threads keyword search query duration',
         registers: [registry],
         labelNames: ['query_id'],
@@ -46,10 +46,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const requestsTotal = getOrCreate(
     registry,
-    'jobradar_threads_requests_total',
+    'openjob_threads_requests_total',
     () =>
       new Counter({
-        name: 'jobradar_threads_requests_total',
+        name: 'openjob_threads_requests_total',
         help: 'Total Threads API requests made',
         registers: [registry],
         labelNames: ['query_id'],
@@ -58,10 +58,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const requestErrorsTotal = getOrCreate(
     registry,
-    'jobradar_threads_request_errors_total',
+    'openjob_threads_request_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_threads_request_errors_total',
+        name: 'openjob_threads_request_errors_total',
         help: 'Total Threads API request errors',
         registers: [registry],
         labelNames: ['category'],
@@ -70,10 +70,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const resultsTotal = getOrCreate(
     registry,
-    'jobradar_threads_results_total',
+    'openjob_threads_results_total',
     () =>
       new Counter({
-        name: 'jobradar_threads_results_total',
+        name: 'openjob_threads_results_total',
         help: 'Total Threads posts returned by the API',
         registers: [registry],
         labelNames: ['query_id'],
@@ -82,10 +82,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const resultsIngestedTotal = getOrCreate(
     registry,
-    'jobradar_threads_results_ingested_total',
+    'openjob_threads_results_ingested_total',
     () =>
       new Counter({
-        name: 'jobradar_threads_results_ingested_total',
+        name: 'openjob_threads_results_ingested_total',
         help: 'Total Threads posts sent through the ingestion boundary',
         registers: [registry],
         labelNames: ['query_id'],
@@ -94,10 +94,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const rateLimitsTotal = getOrCreate(
     registry,
-    'jobradar_threads_rate_limits_total',
+    'openjob_threads_rate_limits_total',
     () =>
       new Counter({
-        name: 'jobradar_threads_rate_limits_total',
+        name: 'openjob_threads_rate_limits_total',
         help: 'Total Threads API rate-limit (429) responses',
         registers: [registry],
       }),
@@ -105,10 +105,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const lastSuccessTimestamp = getOrCreate(
     registry,
-    'jobradar_threads_last_success_timestamp_seconds',
+    'openjob_threads_last_success_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_threads_last_success_timestamp_seconds',
+        name: 'openjob_threads_last_success_timestamp_seconds',
         help: 'Unix timestamp of the last successful Threads API response',
         registers: [registry],
       }),
@@ -116,10 +116,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const detectionDelaySeconds = getOrCreate(
     registry,
-    'jobradar_threads_detection_delay_seconds',
+    'openjob_threads_detection_delay_seconds',
     () =>
       new Histogram({
-        name: 'jobradar_threads_detection_delay_seconds',
+        name: 'openjob_threads_detection_delay_seconds',
         help: 'Detection delay: detectedAt - publishedAt for Threads posts',
         registers: [registry],
         buckets: DETECTION_DELAY_BUCKETS,
@@ -128,10 +128,10 @@ export function createThreadsMetrics(registry: Registry): ThreadsMetrics {
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_threads_connector_state',
+    'openjob_threads_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_threads_connector_state',
+        name: 'openjob_threads_connector_state',
         help: 'Threads connector health state (disabled=0, starting=1, running=2, degraded=3, rate_limited=4, auth_required=5, failed=6, stopped=7)',
         registers: [registry],
       }),

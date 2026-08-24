@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type pg from 'pg';
-import { createMetricsRegistry } from '@job-radar/observability';
+import { createMetricsRegistry } from '@openjob/observability';
 import { createXMetrics } from './x-metrics.js';
 import { XUsageGuard } from './x-usage-guard.js';
 
@@ -121,6 +121,6 @@ describe('X usage guard', () => {
     await guard.recordDeliveredPost('1');
     await guard.recordDeliveredPost('2');
     const output = await registry.metrics();
-    expect(output).toContain('jobradar_x_cost_guard_soft_limit_total{window="daily"} 1');
+    expect(output).toContain('openjob_x_cost_guard_soft_limit_total{window="daily"} 1');
   });
 });

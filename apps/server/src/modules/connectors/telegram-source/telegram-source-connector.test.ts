@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
-import type { TelegramSourceConfig } from '@job-radar/config';
+import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
+import type { TelegramSourceConfig } from '@openjob/config';
 import { FakeNotifier } from '../../telegram/fake-notifier.js';
 import { InMemoryProcessRepo } from '../shared/in-memory-process-repo.js';
 import { createTelegramSourceMetrics } from './telegram-source-metrics.js';

@@ -1,5 +1,5 @@
-import type { Logger, Registry } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
+import type { Logger, Registry } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
 import type { AtsCompany } from './ats-types.js';
 import type { ConnectorHealthProvider } from '../../health/routes.js';
 import { AtsClient } from './ats-client.js';

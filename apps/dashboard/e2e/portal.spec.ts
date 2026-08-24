@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { cleanupSeeded, seedLead } from './helpers/db.js';
 
 /**
- * JobRadar dashboard E2E — real stack (Fastify :4000 + Next :3001 + PostgreSQL).
+ * OpenJob dashboard E2E — real stack (Fastify :4000 + Next :3001 + PostgreSQL).
  * Covers: auth, leads table render, no-reload filtering, debounced search,
  * OPEN deep link, and the live SSE new-lead banner.
  */

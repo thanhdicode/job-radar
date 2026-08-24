@@ -1,5 +1,5 @@
-import type { Logger } from '@job-radar/observability';
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { Logger } from '@openjob/observability';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import type { RssItem, AtomEntry } from './rss-schemas.js';
 
 /**

@@ -20,7 +20,7 @@ import {
   HARD_NEGATIVE_SELF_PROMO,
   HARD_NEGATIVE_EDUCATION,
   foldAccents,
-} from '@job-radar/core';
+} from '@openjob/core';
 
 const SUPPORTING_PHRASES: readonly string[] = [
   ...TRANSACTION_CONTACT_PHRASES,

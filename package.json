@@ -1,11 +1,11 @@
 {
-  "name": "job-radar",
+  "name": "openjob",
   "version": "1.0.0",
   "type": "module",
   "description": "Real-time opportunity intelligence engine. Turns public job feeds into actionable Telegram leads. TypeScript / Fastify / PostgreSQL / Valkey.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/job-radar/job-radar.git"
+    "url": "git+https://github.com/openjob/openjob.git"
   },
   "engines": {
     "node": ">=24 <25"
@@ -15,18 +15,18 @@
     "infra:down": "docker compose down",
     "infra:logs": "docker compose logs -f postgres valkey",
     "infra:reset": "docker compose down -v",
-    "db:migrate": "pnpm --filter @job-radar/database run migrate",
-    "db:status": "pnpm --filter @job-radar/database run migrate:status",
-    "dev": "pnpm --filter @job-radar/server run dev",
+    "db:migrate": "pnpm --filter @openjob/database run migrate",
+    "db:status": "pnpm --filter @openjob/database run migrate:status",
+    "dev": "pnpm --filter @openjob/server run dev",
     "build": "pnpm -r --if-present run build",
     "lint": "pnpm -r --if-present run lint",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "test:unit": "pnpm -r --if-present run test:unit",
-    "test:integration": "pnpm --filter @job-radar/server run test:integration",
-    "benchmark:hot": "pnpm --filter @job-radar/server run benchmark:hot",
-    "benchmark:stream": "pnpm --filter @job-radar/server run benchmark:stream",
-    "benchmark:x": "pnpm --filter @job-radar/server run benchmark:x",
+    "test:integration": "pnpm --filter @openjob/server run test:integration",
+    "benchmark:hot": "pnpm --filter @openjob/server run benchmark:hot",
+    "benchmark:stream": "pnpm --filter @openjob/server run benchmark:stream",
+    "benchmark:x": "pnpm --filter @openjob/server run benchmark:x",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "packageManager": "pnpm@10.15.0",

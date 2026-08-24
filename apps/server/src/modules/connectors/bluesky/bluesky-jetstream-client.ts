@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import { computeBackoff, sleep } from '../shared/reconnect-backoff.js';
 import type { BlueskyMetrics } from './bluesky-metrics.js';
 import { BlueskyError, classifyWebSocketClose, classifyNetworkError } from './bluesky-errors.js';

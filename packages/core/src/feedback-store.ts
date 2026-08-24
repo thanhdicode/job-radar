@@ -5,8 +5,8 @@
  * statistics that the FeedbackService uses to compute per-category weight
  * deltas.
  */
-import { FeedbackAction } from '@job-radar/contracts';
-import type { ScoringFeedback, FeedbackStats } from '@job-radar/contracts';
+import { FeedbackAction } from '@openjob/contracts';
+import type { ScoringFeedback, FeedbackStats } from '@openjob/contracts';
 
 export interface FeedbackStore {
   save(feedback: ScoringFeedback): Promise<void>;

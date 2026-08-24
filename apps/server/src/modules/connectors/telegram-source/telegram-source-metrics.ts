@@ -31,10 +31,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createTelegramSourceMetrics(registry: Registry): TelegramSourceMetrics {
   const updatesTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_updates_total',
+    'openjob_telegram_source_updates_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_updates_total',
+        name: 'openjob_telegram_source_updates_total',
         help: 'Total Telegram source webhook updates received',
         registers: [registry],
       }),
@@ -42,10 +42,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const messagesTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_messages_total',
+    'openjob_telegram_source_messages_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_messages_total',
+        name: 'openjob_telegram_source_messages_total',
         help: 'Total Telegram source messages admitted by chat type',
         registers: [registry],
         labelNames: ['chat_type'],
@@ -54,10 +54,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const allowlistRejectedTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_allowlist_rejected_total',
+    'openjob_telegram_source_allowlist_rejected_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_allowlist_rejected_total',
+        name: 'openjob_telegram_source_allowlist_rejected_total',
         help: 'Total Telegram source updates rejected by allowlist/admission',
         registers: [registry],
         labelNames: ['reason'],
@@ -66,10 +66,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const botMessagesIgnoredTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_bot_messages_ignored_total',
+    'openjob_telegram_source_bot_messages_ignored_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_bot_messages_ignored_total',
+        name: 'openjob_telegram_source_bot_messages_ignored_total',
         help: 'Total Telegram source bot-authored messages ignored',
         registers: [registry],
       }),
@@ -77,10 +77,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const emptyMessagesTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_empty_messages_total',
+    'openjob_telegram_source_empty_messages_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_empty_messages_total',
+        name: 'openjob_telegram_source_empty_messages_total',
         help: 'Total Telegram source empty/media-only messages ignored',
         registers: [registry],
       }),
@@ -88,10 +88,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const candidatesTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_candidates_total',
+    'openjob_telegram_source_candidates_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_candidates_total',
+        name: 'openjob_telegram_source_candidates_total',
         help: 'Total Telegram source messages passing CandidateGate',
         registers: [registry],
       }),
@@ -99,10 +99,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const ingestedTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_ingested_total',
+    'openjob_telegram_source_ingested_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_ingested_total',
+        name: 'openjob_telegram_source_ingested_total',
         help: 'Total Telegram source messages sent through the ingestion boundary',
         registers: [registry],
       }),
@@ -110,10 +110,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const invalidUpdatesTotal = getOrCreate(
     registry,
-    'jobradar_telegram_source_invalid_updates_total',
+    'openjob_telegram_source_invalid_updates_total',
     () =>
       new Counter({
-        name: 'jobradar_telegram_source_invalid_updates_total',
+        name: 'openjob_telegram_source_invalid_updates_total',
         help: 'Total Telegram source updates rejected by schema validation',
         registers: [registry],
       }),
@@ -121,10 +121,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const detectionDelaySeconds = getOrCreate(
     registry,
-    'jobradar_telegram_source_detection_delay_seconds',
+    'openjob_telegram_source_detection_delay_seconds',
     () =>
       new Histogram({
-        name: 'jobradar_telegram_source_detection_delay_seconds',
+        name: 'openjob_telegram_source_detection_delay_seconds',
         help: 'Telegram source detection delay: receivedAt - message date',
         registers: [registry],
         buckets: DETECTION_BUCKETS,
@@ -133,10 +133,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const lastUpdateTimestamp = getOrCreate(
     registry,
-    'jobradar_telegram_source_last_update_timestamp_seconds',
+    'openjob_telegram_source_last_update_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_telegram_source_last_update_timestamp_seconds',
+        name: 'openjob_telegram_source_last_update_timestamp_seconds',
         help: 'Unix timestamp of the last received Telegram source update',
         registers: [registry],
       }),
@@ -144,10 +144,10 @@ export function createTelegramSourceMetrics(registry: Registry): TelegramSourceM
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_telegram_source_connector_state',
+    'openjob_telegram_source_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_telegram_source_connector_state',
+        name: 'openjob_telegram_source_connector_state',
         help:
           'Telegram source connector health state (disabled=0, starting=1, running=2, connecting=3, reconnecting=4, degraded=5, rate_limited=6, auth_required=7, config_required=8, failed=11, stopped=12)',
         registers: [registry],

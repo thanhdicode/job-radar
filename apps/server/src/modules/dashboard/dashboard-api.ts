@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 
 const LEADS_QUERY_SCHEMA = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -129,7 +129,7 @@ function validateSession(sessionId: string | undefined): boolean {
 function getSessionFromRequest(req: FastifyRequest): string | undefined {
   const cookie = req.headers.cookie;
   if (typeof cookie !== 'string') return undefined;
-  const match = cookie.match(/jobradar_session=([^;]+)/);
+  const match = cookie.match(/openjob_session=([^;]+)/);
   return match?.[1];
 }
 
@@ -145,7 +145,7 @@ function requireAuth(req: FastifyRequest, reply: FastifyReply, _ctx: DashboardAp
 function setSessionCookie(reply: FastifyReply, sessionId: string): void {
   reply.header(
     'Set-Cookie',
-    `jobradar_session=${sessionId}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`,
+    `openjob_session=${sessionId}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`,
   );
 }
 
@@ -180,7 +180,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
   app.post('/api/auth/logout', async (req: FastifyRequest, reply: FastifyReply) => {
     const sessionId = getSessionFromRequest(req);
     if (sessionId) SESSIONS.delete(sessionId);
-    reply.header('Set-Cookie', 'jobradar_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+    reply.header('Set-Cookie', 'openjob_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
     reply.code(200).send({ ok: true });
   });
 

@@ -2,11 +2,11 @@
  * E2E verification: cross-source dedup merge against real PostgreSQL.
  * Run: DATABASE_URL=... npx tsx test/e2e-dedup-merge.ts
  */
-import { createPool, OpportunityRepository } from '@job-radar/database';
-import { ExactDedupEngine, SystemClock, processOpportunity } from '@job-radar/core';
-import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
+import { createPool, OpportunityRepository } from '@openjob/database';
+import { ExactDedupEngine, SystemClock, processOpportunity } from '@openjob/core';
+import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
 import { FakeNotifier } from '../src/modules/telegram/fake-notifier.js';
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 
 const WS = '00000000-0000-0000-0000-000000000001';
 const ATS_SOURCE = '00000000-0000-0000-0000-000000000041';

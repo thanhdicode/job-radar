@@ -2,7 +2,7 @@ import { Counter, Gauge, type Metric, type Registry } from 'prom-client';
 
 /**
  * Prometheus metrics for the job board connector.
- * Metric names follow the `jobradar_*` convention and register against the
+ * Metric names follow the `openjob_*` convention and register against the
  * shared registry (get-or-create so hot-reload/tests stay safe).
  */
 
@@ -37,10 +37,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createJobBoardsMetrics(registry: Registry): JobBoardsMetrics {
   const sourcesPolled = getOrCreate(
     registry,
-    'jobradar_jobboards_sources_polled_total',
+    'openjob_jobboards_sources_polled_total',
     () =>
       new Counter({
-        name: 'jobradar_jobboards_sources_polled_total',
+        name: 'openjob_jobboards_sources_polled_total',
         help: 'Total job board sources polled',
         registers: [registry],
         labelNames: ['provider'],
@@ -49,10 +49,10 @@ export function createJobBoardsMetrics(registry: Registry): JobBoardsMetrics {
 
   const postsProcessed = getOrCreate(
     registry,
-    'jobradar_jobboards_posts_processed_total',
+    'openjob_jobboards_posts_processed_total',
     () =>
       new Counter({
-        name: 'jobradar_jobboards_posts_processed_total',
+        name: 'openjob_jobboards_posts_processed_total',
         help: 'Total job board posts processed through the ingestion boundary',
         registers: [registry],
         labelNames: ['provider'],
@@ -61,10 +61,10 @@ export function createJobBoardsMetrics(registry: Registry): JobBoardsMetrics {
 
   const postsDuplicated = getOrCreate(
     registry,
-    'jobradar_jobboards_posts_duplicated_total',
+    'openjob_jobboards_posts_duplicated_total',
     () =>
       new Counter({
-        name: 'jobradar_jobboards_posts_duplicated_total',
+        name: 'openjob_jobboards_posts_duplicated_total',
         help: 'Total job board posts deduplicated (already seen)',
         registers: [registry],
         labelNames: ['provider'],
@@ -73,10 +73,10 @@ export function createJobBoardsMetrics(registry: Registry): JobBoardsMetrics {
 
   const errorsTotal = getOrCreate(
     registry,
-    'jobradar_jobboards_errors_total',
+    'openjob_jobboards_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_jobboards_errors_total',
+        name: 'openjob_jobboards_errors_total',
         help: 'Total job board connector errors',
         registers: [registry],
         labelNames: ['provider', 'kind'],
@@ -85,10 +85,10 @@ export function createJobBoardsMetrics(registry: Registry): JobBoardsMetrics {
 
   const lastPollTimestamp = getOrCreate(
     registry,
-    'jobradar_jobboards_last_poll_timestamp_seconds',
+    'openjob_jobboards_last_poll_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_jobboards_last_poll_timestamp_seconds',
+        name: 'openjob_jobboards_last_poll_timestamp_seconds',
         help: 'Unix timestamp of the last successful job board poll',
         registers: [registry],
       }),
@@ -96,10 +96,10 @@ export function createJobBoardsMetrics(registry: Registry): JobBoardsMetrics {
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_jobboards_connector_state',
+    'openjob_jobboards_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_jobboards_connector_state',
+        name: 'openjob_jobboards_connector_state',
         help: 'Job boards connector health state (disabled=0, starting=1, running=2, connecting=3, reconnecting=4, degraded=5, rate_limited=6, auth_required=7, failed=8, stopped=9)',
         registers: [registry],
       }),

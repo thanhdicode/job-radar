@@ -1,15 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
-import { createPool, OpportunityRepository, runMigrations } from '@job-radar/database';
-import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
+import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
+import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
 import { createMastodonRuntime, MASTODON_SOURCE_ID, type MastodonRuntime } from '../../src/modules/connectors/mastodon/index.js';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
 
 const { Pool } = pg;
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+  process.env.DATABASE_URL ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 
 let pool: pg.Pool;
 let repo: OpportunityRepository;
@@ -138,7 +138,7 @@ function buildRuntime(fetchImpl: typeof fetch): MastodonRuntime {
 
 beforeAll(async () => {
   await runMigrations(DATABASE_URL);
-  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'job-radar-mastodon-e2e' });
+  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'openjob-mastodon-e2e' });
   repo = new OpportunityRepository(pool);
 });
 

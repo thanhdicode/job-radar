@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DiscordConfig } from '@job-radar/config';
+import type { DiscordConfig } from '@openjob/config';
 import {
   admitDiscordMessage,
   discordPermalink,

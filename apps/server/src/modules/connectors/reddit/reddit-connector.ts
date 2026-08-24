@@ -1,6 +1,6 @@
-import type { Logger } from '@job-radar/observability';
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
+import type { Logger } from '@openjob/observability';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
 import type { RedditApiClient, RedditPost, RedditSubredditSource } from './reddit-types.js';
 import type { RedditMetrics } from './reddit-metrics.js';
 import { setRedditStateGauge } from './reddit-metrics.js';

@@ -1,8 +1,8 @@
 /**
  * Live smoke test for the job boards client (run manually):
- *   pnpm --filter @job-radar/server exec tsx src/modules/connectors/jobboards/smoke.ts
+ *   pnpm --filter @openjob/server exec tsx src/modules/connectors/jobboards/smoke.ts
  */
-import { createLogger } from '@job-radar/observability';
+import { createLogger } from '@openjob/observability';
 import { JobBoardsClient } from './jobboards-client.js';
 import { mapJobBoardPostToRawEvent } from './jobboards-mapper.js';
 

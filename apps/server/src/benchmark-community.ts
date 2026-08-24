@@ -1,7 +1,7 @@
 import { performance } from 'node:perf_hooks';
-import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
-import type { TelegramSourceConfig, DiscordConfig } from '@job-radar/config';
+import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
+import type { TelegramSourceConfig, DiscordConfig } from '@openjob/config';
 import { InMemoryProcessRepo } from './modules/connectors/shared/in-memory-process-repo.js';
 import { FakeNotifier } from './modules/telegram/fake-notifier.js';
 import {
@@ -195,7 +195,7 @@ async function benchmarkDiscordSource(): Promise<void> {
     op: DiscordOp.DISPATCH,
     t: 'READY',
     s: 1,
-    d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'JobRadarBot' } },
+    d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'OpenJobBot' } },
   });
   for (let i = 0; i < 10; i++) {
     if (runtime.connector.getState() === 'RUNNING') break;

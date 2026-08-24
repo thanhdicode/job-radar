@@ -1,7 +1,7 @@
 import { Queue, Worker, type JobsOptions } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { Pool } from 'pg';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { EnrichmentInput } from './enrichment-schemas.js';
 import type { EnrichmentService } from './enrichment-service.js';
 

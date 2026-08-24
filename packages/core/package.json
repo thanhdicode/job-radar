@@ -1,5 +1,5 @@
 {
-  "name": "@job-radar/core",
+  "name": "@openjob/core",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -19,6 +19,6 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
-    "@job-radar/contracts": "workspace:*"
+    "@openjob/contracts": "workspace:*"
   }
 }

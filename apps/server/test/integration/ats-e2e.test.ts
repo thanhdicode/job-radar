@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ExactDedupEngine, SystemClock, processOpportunity } from '@job-radar/core';
-import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
+import { ExactDedupEngine, SystemClock, processOpportunity } from '@openjob/core';
+import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
 import { AtsClient } from '../../src/modules/connectors/ats/ats-client.js';
 import { mapAtsJobToRawEvent, ATS_SOURCE_ID } from '../../src/modules/connectors/ats/ats-mapper.js';

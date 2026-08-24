@@ -7,7 +7,7 @@ import type {
   FeedbackRecord,
   StatusEvent,
   OpportunityStatus,
-} from '@job-radar/contracts';
+} from '@openjob/contracts';
 
 export interface IngestionParams {
   workspaceId: string;

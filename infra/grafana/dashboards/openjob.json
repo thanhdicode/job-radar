@@ -374,7 +374,7 @@
   "refresh": "30s",
   "schemaVersion": 38,
   "style": "dark",
-  "tags": ["job-radar"],
+  "tags": ["openjob"],
   "templating": {
     "list": []
   },
@@ -384,8 +384,8 @@
   },
   "timepicker": {},
   "timezone": "Asia/Ho_Chi_Minh",
-  "title": "JobRadar Dashboard",
-  "uid": "jobradar-main",
+  "title": "OpenJob Dashboard",
+  "uid": "openjob-main",
   "version": 1,
   "weekStart": ""
 }

@@ -1,7 +1,7 @@
 import type pg from 'pg';
-import type { Logger, Registry } from '@job-radar/observability';
-import type { MastodonConfig } from '@job-radar/config';
-import type { ProcessDeps } from '@job-radar/core';
+import type { Logger, Registry } from '@openjob/observability';
+import type { MastodonConfig } from '@openjob/config';
+import type { ProcessDeps } from '@openjob/core';
 import type { ConnectorHealthProvider } from '../../health/routes.js';
 import { createMastodonMetrics } from './mastodon-metrics.js';
 import { MastodonConnector } from './mastodon-connector.js';

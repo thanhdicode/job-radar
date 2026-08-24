@@ -1,15 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
-import { createPool, OpportunityRepository, runMigrations } from '@job-radar/database';
-import { ExactDedupEngine, SystemClock, processOpportunity } from '@job-radar/core';
+import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
+import { ExactDedupEngine, SystemClock, processOpportunity } from '@openjob/core';
 import { createSyntheticEvent, SYNTHETIC_SOURCE_ID } from '../../src/modules/connectors/synthetic.js';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
-import { createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
+import { createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
 
 const { Pool } = pg;
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 const SECOND_SYNTHETIC_SOURCE_ID = '00000000-0000-0000-0000-000000000011';
-const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 
 let pool: pg.Pool;
 let repo: OpportunityRepository;
@@ -21,7 +21,7 @@ const dedup = new ExactDedupEngine();
 
 beforeAll(async () => {
   await runMigrations(DATABASE_URL);
-  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'job-radar-test' });
+  pool = new Pool({ connectionString: DATABASE_URL, application_name: 'openjob-test' });
   repo = new OpportunityRepository(pool);
   await pool.query(
     `INSERT INTO sources (id, workspace_id, connector_type, name, enabled, status, access_basis)

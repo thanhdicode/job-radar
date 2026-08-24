@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { Registry } from 'prom-client';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { StreamingCheckpointStore, StreamingCheckpoint } from '../shared/checkpoint-store.js';
 import { MastodonConnector } from './mastodon-connector.js';
 import { createMastodonMetrics } from './mastodon-metrics.js';
-import type { ProcessDeps } from '@job-radar/core';
+import type { ProcessDeps } from '@openjob/core';
 
 const noop = (): void => {};
 const logger: Logger = {

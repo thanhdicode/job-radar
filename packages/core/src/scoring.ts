@@ -1,5 +1,5 @@
-import type { FastScoreResult, ScoreCategory, NormalizedObservation } from '@job-radar/contracts';
-import { bandFromScore } from '@job-radar/contracts';
+import type { FastScoreResult, ScoreCategory, NormalizedObservation } from '@openjob/contracts';
+import { bandFromScore } from '@openjob/contracts';
 import {
   SCORING_VERSION,
   CATEGORY_WEIGHTS,

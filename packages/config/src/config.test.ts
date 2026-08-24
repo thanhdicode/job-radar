@@ -170,7 +170,7 @@ describe('parseConfig - X', () => {
       VALKEY_URL: 'redis://localhost:6379/0',
       X_ENABLED: 'true',
       X_BEARER_TOKEN: 'valid-x-token-value',
-      X_RULE_NAMESPACE: 'jobradar',
+      X_RULE_NAMESPACE: 'openjob',
       X_INCLUDE_RETWEETS: 'false',
       X_INCLUDE_REPLIES: 'true',
     });
@@ -248,7 +248,7 @@ describe('parseConfig — Reddit', () => {
     });
     expect(cfg.reddit.enabled).toBe(true);
     expect(cfg.reddit.subreddits).toHaveLength(1);
-    expect(cfg.reddit.userAgent).toContain('job-radar');
+    expect(cfg.reddit.userAgent).toContain('openjob');
   });
 
   it('fails fast when reddit enabled without credentials', () => {

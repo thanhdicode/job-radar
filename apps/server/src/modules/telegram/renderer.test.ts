@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { escapeHtml, isSafeUrl, sanitizeOpenAction, renderAlert } from './renderer.js';
-import type { NotificationIntent } from '@job-radar/contracts';
+import type { NotificationIntent } from '@openjob/contracts';
 
 describe('escapeHtml', () => {
   it('escapes & < >', () => {

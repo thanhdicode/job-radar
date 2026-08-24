@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BridgeService } from './bridge-service.js';
 import { BridgeError } from './bridge-errors.js';
 import type { AndroidBridgeRepository, AndroidDevice, NotificationEventRow } from './bridge-repository.js';
-import type { AndroidBridgeConfig } from '@job-radar/config';
-import type { Logger } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
+import type { AndroidBridgeConfig } from '@openjob/config';
+import type { Logger } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
 import { InMemoryProcessRepo } from '../connectors/shared/in-memory-process-repo.js';
 import { FakeNotifier } from '../telegram/fake-notifier.js';
-import { ExactDedupEngine, SystemClock } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
+import { ExactDedupEngine, SystemClock } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
 
 function makeConfig(overrides: Partial<AndroidBridgeConfig> = {}): AndroidBridgeConfig {
   return {

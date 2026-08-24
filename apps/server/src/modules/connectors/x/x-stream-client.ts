@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import { computeBackoff, sleep } from '../shared/reconnect-backoff.js';
 import type { XMetrics } from './x-metrics.js';
 import type { XStreamEvent } from './x-types.js';

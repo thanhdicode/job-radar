@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { JobBoardPost, JobBoardApiClient, JobBoardSource } from './jobboards-types.js';
 import {
   remotiveResponseSchema,
@@ -34,7 +34,7 @@ export interface JobBoardsClientDeps {
 /** Response body hard limit: 2 MB. */
 const MAX_BODY_BYTES = 2_097_152;
 
-const USER_AGENT = 'JobRadar/1.0 (Public Job Board Monitor; +https://github.com/job-radar/job-radar)';
+const USER_AGENT = 'OpenJob/1.0 (Public Job Board Monitor; +https://github.com/openjob/openjob)';
 
 export class JobBoardsClient implements JobBoardApiClient {
   private readonly logger: Logger;

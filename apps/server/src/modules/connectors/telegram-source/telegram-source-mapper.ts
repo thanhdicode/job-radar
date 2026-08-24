@@ -1,5 +1,5 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
-import type { TelegramSourceChat } from '@job-radar/config';
+import type { RawOpportunityEvent } from '@openjob/contracts';
+import type { TelegramSourceChat } from '@openjob/config';
 import { TELEGRAM_SOURCE_PARSER_VERSION, type AdmittedTelegramMessage } from './telegram-source-types.js';
 import { telegramPermalink, telegramSourceEventId } from './telegram-source-allowlist.js';
 

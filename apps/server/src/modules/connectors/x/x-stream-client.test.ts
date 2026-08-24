@@ -13,12 +13,12 @@ describe('X stream parser', () => {
         conversation_id: '123',
         edit_history_tweet_ids: ['111', '123'],
       },
-      matching_rules: [{ id: 'rule1', tag: 'jobradar:v1:en:web:01' }],
+      matching_rules: [{ id: 'rule1', tag: 'openjob:v1:en:web:01' }],
       includes: { users: [{ id: 'u1', username: 'buyer', name: 'Buyer' }] },
     }), 1024);
     expect(frame.kind).toBe('event');
     if (frame.kind === 'event') {
-      expect(frame.event.matching_rules?.[0]?.tag).toBe('jobradar:v1:en:web:01');
+      expect(frame.event.matching_rules?.[0]?.tag).toBe('openjob:v1:en:web:01');
     }
   });
 

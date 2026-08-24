@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { createPool, OpportunityRepository, runMigrations } from '@job-radar/database';
-import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@job-radar/core';
-import { createHotPathMetrics, createLogger, createMetricsRegistry } from '@job-radar/observability';
+import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
+import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
+import { createHotPathMetrics, createLogger, createMetricsRegistry } from '@openjob/observability';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
 import { createXRuntime, X_SOURCE_ID, type XRuntime } from '../../src/modules/connectors/x/index.js';
 
 const DEFAULT_WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 const DATABASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+  process.env.DATABASE_URL ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 
 let pool: pg.Pool;
 let repo: OpportunityRepository;
@@ -51,7 +51,7 @@ class MockXFetch {
       return new Response(JSON.stringify({
         data: [
           { id: 'foreign', value: '("foreign rule")', tag: 'otherapp:v1:rule' },
-          { id: 'obsolete', value: '("old managed")', tag: 'jobradar:v1:old:web:01' },
+          { id: 'obsolete', value: '("old managed")', tag: 'openjob:v1:old:web:01' },
         ],
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
@@ -74,12 +74,12 @@ class MockXFetch {
       }
       const encoder = new TextEncoder();
       const chunks = [
-        streamLine(post('101', 'Cần người làm website bán hàng, budget 5tr, ib báo giá.', 'jobradar:v1:vi:web:01')),
-        streamLine(post('102', 'Need a web developer to build a booking website. DM quote.', 'jobradar:v1:en:web:01')),
-        streamLine(post('103', 'Website inspiration thread, no hiring request here.', 'jobradar:v1:en:web:01')),
-        streamLine(post('102', 'Need a web developer to build a booking website. DM quote.', 'jobradar:v1:en:web:01')),
-        streamLine(post('202', 'Need someone to build an automation tool for invoices. DM quote.', 'jobradar:v1:en:automation:01', ['201', '202'])),
-        streamLine(post('203', 'Need someone to build an automation tool for invoices. DM quote.', 'jobradar:v1:en:automation:01', ['201', '202', '203'])),
+        streamLine(post('101', 'Cần người làm website bán hàng, budget 5tr, ib báo giá.', 'openjob:v1:vi:web:01')),
+        streamLine(post('102', 'Need a web developer to build a booking website. DM quote.', 'openjob:v1:en:web:01')),
+        streamLine(post('103', 'Website inspiration thread, no hiring request here.', 'openjob:v1:en:web:01')),
+        streamLine(post('102', 'Need a web developer to build a booking website. DM quote.', 'openjob:v1:en:web:01')),
+        streamLine(post('202', 'Need someone to build an automation tool for invoices. DM quote.', 'openjob:v1:en:automation:01', ['201', '202'])),
+        streamLine(post('203', 'Need someone to build an automation tool for invoices. DM quote.', 'openjob:v1:en:automation:01', ['201', '202', '203'])),
         '{not-json\n',
         '\n',
       ].map((line) => encoder.encode(line));
@@ -114,7 +114,7 @@ function buildRuntime(fetchImpl: typeof fetch): XRuntime {
       reconnectMinMs: 10,
       reconnectMaxMs: 20,
       ruleReconcileOnStart: true,
-      ruleNamespace: 'jobradar',
+      ruleNamespace: 'openjob',
       maxActiveRules: 1000,
       maxRuleLength: 1024,
       dailyPostReadSoftLimit: 1000,

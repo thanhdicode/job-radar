@@ -5,7 +5,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { FEEDBACK_ACTIONS, type FeedbackAction } from '@job-radar/contracts';
+import { FEEDBACK_ACTIONS, type FeedbackAction } from '@openjob/contracts';
 import type { FeedbackService } from './feedback-service.js';
 
 const feedbackSchema = z.object({

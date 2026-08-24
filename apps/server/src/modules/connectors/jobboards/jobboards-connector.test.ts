@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ExactDedupEngine, SystemClock } from '@job-radar/core';
-import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
+import { ExactDedupEngine, SystemClock } from '@openjob/core';
+import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
 import { FakeNotifier } from '../../telegram/fake-notifier.js';
 import { InMemoryProcessRepo } from '../../connectors/shared/in-memory-process-repo.js';
 import { JobBoardsConnector } from './jobboards-connector.js';

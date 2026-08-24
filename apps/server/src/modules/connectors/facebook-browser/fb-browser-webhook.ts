@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import { webhookPayloadSchema } from './fb-browser-schemas.js';
 import type { FbBrowserConnector } from './fb-browser-connector.js';
 

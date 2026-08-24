@@ -1,5 +1,5 @@
 {
-  "name": "@job-radar/database",
+  "name": "@openjob/database",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -21,8 +21,8 @@
     "migrate:status": "tsx src/migrate-status.ts"
   },
   "dependencies": {
-    "@job-radar/config": "workspace:*",
-    "@job-radar/contracts": "workspace:*",
+    "@openjob/config": "workspace:*",
+    "@openjob/contracts": "workspace:*",
     "pg": "^8.13.0"
   },
   "devDependencies": {

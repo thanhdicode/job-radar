@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { ThreadsSearchPage, ThreadsPost } from './threads.types.js';
 import { parseThreadsSearchResponse, ThreadsResponseValidationError } from './threads.types.js';
 import {

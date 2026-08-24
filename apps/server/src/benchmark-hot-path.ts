@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { parseConfig } from '@job-radar/config';
-import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
-import { createPool, OpportunityRepository, runMigrations } from '@job-radar/database';
+import { parseConfig } from '@openjob/config';
+import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
+import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
 import {
   ExactDedupEngine,
   SystemClock,
   normalizeEvent,
   processOpportunity,
   scoreObservation,
-} from '@job-radar/core';
+} from '@openjob/core';
 import { createSyntheticEvent } from './modules/connectors/synthetic.js';
 import { FakeNotifier } from './modules/telegram/fake-notifier.js';
 

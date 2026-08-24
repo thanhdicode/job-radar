@@ -1,5 +1,5 @@
 {
-  "name": "@job-radar/observability",
+  "name": "@openjob/observability",
   "version": "0.0.0",
   "private": true,
   "type": "module",

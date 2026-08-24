@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import type { ThreadsPost } from './threads.types.js';
 import { THREADS_PARSER_VERSION } from './threads-query-set.js';
 

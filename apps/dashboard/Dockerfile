@@ -1,4 +1,4 @@
-# JobRadar Dashboard — Next.js standalone production image
+# OpenJob Dashboard — Next.js standalone production image
 # === Deps stage ===
 FROM node:24-alpine AS deps
 WORKDIR /app
@@ -11,10 +11,10 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/dashboard ./apps/dashboard
 # Standalone output traces only what it needs; workspace deps are not required.
-RUN corepack enable && pnpm install --frozen-lockfile --filter @job-radar/dashboard... --ignore-scripts
+RUN corepack enable && pnpm install --frozen-lockfile --filter @openjob/dashboard... --ignore-scripts
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_OUTPUT_STANDALONE=true
-RUN pnpm --filter @job-radar/dashboard build
+RUN pnpm --filter @openjob/dashboard build
 
 # === Production stage ===
 FROM node:24-alpine AS production

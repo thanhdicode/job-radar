@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { QueryRunResult } from './threads-connector.js';
 import type { ThreadsQuery } from './threads-query-set.js';
 

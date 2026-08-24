@@ -42,7 +42,7 @@ export function Sidebar() {
           R
         </div>
         <div className="flex items-baseline gap-1.5">
-          <span className="font-semibold text-sm tracking-tight text-fg-primary">JobRadar</span>
+          <span className="font-semibold text-sm tracking-tight text-fg-primary">OpenJob</span>
           <span className="text-[10px] font-mono text-fg-muted uppercase">v1.1</span>
         </div>
       </div>

@@ -25,7 +25,7 @@ const GROUPS: readonly SettingGroup[] = [
   {
     title: 'Alerting',
     items: [
-      { label: 'Telegram destination', value: '@jobradar_alerts', hint: 'Channel/chat for HOT/CRITICAL notifications.' },
+      { label: 'Telegram destination', value: '@openjob_alerts', hint: 'Channel/chat for HOT/CRITICAL notifications.' },
       { label: 'Alert max age', value: '24 hours', hint: 'Opportunities older than this are not alerted.' },
       { label: 'Min band for alert', value: 'HOT' },
     ],

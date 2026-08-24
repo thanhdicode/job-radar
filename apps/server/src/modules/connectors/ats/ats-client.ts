@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import type { AtsApiClient } from './ats-types.js';
 import type { AtsCompany, AtsJob } from './ats-types.js';
 
@@ -154,7 +154,7 @@ export class AtsClient implements AtsApiClient {
       const res = await fetch(url, {
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'JobRadar/1.0 (ATS Job Monitor)',
+          'User-Agent': 'OpenJob/1.0 (ATS Job Monitor)',
         },
         signal: controller.signal,
         redirect: 'follow',

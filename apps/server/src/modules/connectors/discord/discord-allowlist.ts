@@ -1,4 +1,4 @@
-import type { DiscordConfig, DiscordAllowedGuild } from '@job-radar/config';
+import type { DiscordConfig, DiscordAllowedGuild } from '@openjob/config';
 
 export interface DiscordAdmissionResult {
   admitted: boolean;

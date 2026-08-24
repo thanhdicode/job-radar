@@ -35,10 +35,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createRedditMetrics(registry: Registry): RedditMetrics {
   const subredditsPolled = getOrCreate(
     registry,
-    'jobradar_reddit_subreddits_polled_total',
+    'openjob_reddit_subreddits_polled_total',
     () =>
       new Counter({
-        name: 'jobradar_reddit_subreddits_polled_total',
+        name: 'openjob_reddit_subreddits_polled_total',
         help: 'Total subreddit polls',
         registers: [registry],
         labelNames: ['subreddit'],
@@ -47,10 +47,10 @@ export function createRedditMetrics(registry: Registry): RedditMetrics {
 
   const postsProcessed = getOrCreate(
     registry,
-    'jobradar_reddit_posts_processed_total',
+    'openjob_reddit_posts_processed_total',
     () =>
       new Counter({
-        name: 'jobradar_reddit_posts_processed_total',
+        name: 'openjob_reddit_posts_processed_total',
         help: 'Total Reddit posts processed through the ingestion boundary',
         registers: [registry],
         labelNames: ['subreddit'],
@@ -59,10 +59,10 @@ export function createRedditMetrics(registry: Registry): RedditMetrics {
 
   const postsDuplicated = getOrCreate(
     registry,
-    'jobradar_reddit_posts_duplicated_total',
+    'openjob_reddit_posts_duplicated_total',
     () =>
       new Counter({
-        name: 'jobradar_reddit_posts_duplicated_total',
+        name: 'openjob_reddit_posts_duplicated_total',
         help: 'Total Reddit posts deduplicated (already seen)',
         registers: [registry],
         labelNames: ['subreddit'],
@@ -71,10 +71,10 @@ export function createRedditMetrics(registry: Registry): RedditMetrics {
 
   const errorsTotal = getOrCreate(
     registry,
-    'jobradar_reddit_errors_total',
+    'openjob_reddit_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_reddit_errors_total',
+        name: 'openjob_reddit_errors_total',
         help: 'Total Reddit connector errors',
         registers: [registry],
         labelNames: ['subreddit', 'kind'],
@@ -83,10 +83,10 @@ export function createRedditMetrics(registry: Registry): RedditMetrics {
 
   const lastPollTimestamp = getOrCreate(
     registry,
-    'jobradar_reddit_last_poll_timestamp_seconds',
+    'openjob_reddit_last_poll_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_reddit_last_poll_timestamp_seconds',
+        name: 'openjob_reddit_last_poll_timestamp_seconds',
         help: 'Unix timestamp of the last successful Reddit poll',
         registers: [registry],
       }),
@@ -94,10 +94,10 @@ export function createRedditMetrics(registry: Registry): RedditMetrics {
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_reddit_connector_state',
+    'openjob_reddit_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_reddit_connector_state',
+        name: 'openjob_reddit_connector_state',
         help: 'Reddit connector health state (disabled=0, starting=1, running=2, connecting=3, reconnecting=4, degraded=5, rate_limited=6, auth_required=7, failed=8, stopped=9)',
         registers: [registry],
       }),

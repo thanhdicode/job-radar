@@ -1,4 +1,4 @@
-import type { ConnectorErrorCode } from '@job-radar/contracts';
+import type { ConnectorErrorCode } from '@openjob/contracts';
 
 /**
  * Typed, classified errors for the Bluesky Jetstream connector.

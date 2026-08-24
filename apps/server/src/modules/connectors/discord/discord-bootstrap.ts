@@ -1,6 +1,6 @@
-import type { Registry, Logger } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
-import type { DiscordConfig } from '@job-radar/config';
+import type { Registry, Logger } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
+import type { DiscordConfig } from '@openjob/config';
 import type { ConnectorHealthProvider } from '../../health/routes.js';
 import { createDiscordMetrics } from './discord-metrics.js';
 import { DiscordConnector } from './discord-connector.js';

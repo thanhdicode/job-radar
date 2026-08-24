@@ -1,4 +1,4 @@
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import {
   DiscordOp,
   DiscordCloseCode,
@@ -310,8 +310,8 @@ export class DiscordGatewayClient {
         intents: this.cfg.intents,
         properties: {
           os: 'linux',
-          browser: 'jobradar',
-          device: 'jobradar',
+          browser: 'openjob',
+          device: 'openjob',
         },
       },
     };

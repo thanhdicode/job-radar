@@ -1,8 +1,8 @@
-import { parseConfig, loadLocalEnv } from '@job-radar/config';
-import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@job-radar/observability';
-import { createPool, OpportunityRepository } from '@job-radar/database';
-import { ExactDedupEngine, NearDedupEngine, SystemClock } from '@job-radar/core';
-import type { NotificationDispatcher } from '@job-radar/contracts';
+import { parseConfig, loadLocalEnv } from '@openjob/config';
+import { createLogger, createMetricsRegistry, createHotPathMetrics } from '@openjob/observability';
+import { createPool, OpportunityRepository } from '@openjob/database';
+import { ExactDedupEngine, NearDedupEngine, SystemClock } from '@openjob/core';
+import type { NotificationDispatcher } from '@openjob/contracts';
 import { buildApp, closeApp } from './app.js';
 import { TelegramNotifier } from './modules/telegram/notifier.js';
 import { FakeNotifier } from './modules/telegram/fake-notifier.js';
@@ -245,7 +245,7 @@ async function main(): Promise<void> {
   const host = process.env['HOST'] ?? '0.0.0.0';
 
   await app.listen({ port, host });
-  logger.info({ port, host, threadsEnabled: config.threads.enabled, atsEnabled: config.ats.enabled }, 'job-radar server listening');
+  logger.info({ port, host, threadsEnabled: config.threads.enabled, atsEnabled: config.ats.enabled }, 'openjob server listening');
 
   // Periodic reaper: notifications whose result write failed after dispatch
   // would otherwise strand in SENDING forever (no external worker exists).

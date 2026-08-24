@@ -1,6 +1,6 @@
-import type { Logger } from '@job-radar/observability';
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
+import type { Logger } from '@openjob/observability';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
 import type { JobBoardPost, JobBoardSource, JobBoardApiClient } from './jobboards-types.js';
 import type { JobBoardsMetrics } from './jobboards-metrics.js';
 import { setJobBoardsStateGauge } from './jobboards-metrics.js';

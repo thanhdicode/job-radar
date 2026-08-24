@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLogger } from '@job-radar/observability';
+import { createLogger } from '@openjob/observability';
 import { XRuleClient } from './x-rule-client.js';
 import { XApiError, redactBearer } from './x-errors.js';
 import type { CompiledXRule } from './x-types.js';
@@ -28,7 +28,7 @@ function client(fetchImpl: typeof fetch): XRuleClient {
 
 const compiled: CompiledXRule = {
   localId: 'en:web:01',
-  tag: 'jobradar:v1:en:web:01',
+  tag: 'openjob:v1:en:web:01',
   value: '("need a website") -is:retweet',
   language: 'en',
   category: 'web',

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { RawOpportunityEvent, ConnectorType } from '@job-radar/contracts';
+import type { RawOpportunityEvent, ConnectorType } from '@openjob/contracts';
 
 export const SYNTHETIC_SOURCE_ID = '00000000-0000-0000-0000-000000000010';
 export const SYNTHETIC_CONNECTOR_TYPE: ConnectorType = 'synthetic';

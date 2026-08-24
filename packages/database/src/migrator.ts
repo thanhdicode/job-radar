@@ -40,7 +40,7 @@ export interface MigrationResult {
 }
 
 export async function runMigrations(connectionString: string): Promise<MigrationResult> {
-  const pool = new Pool({ connectionString, application_name: 'job-radar-migrate' });
+  const pool = new Pool({ connectionString, application_name: 'openjob-migrate' });
   try {
     const client = await pool.connect();
     try {
@@ -98,7 +98,7 @@ export async function migrationStatus(connectionString: string): Promise<{
   applied: string[];
   pending: string[];
 }> {
-  const pool = new Pool({ connectionString, application_name: 'job-radar-migrate' });
+  const pool = new Pool({ connectionString, application_name: 'openjob-migrate' });
   try {
     const client = await pool.connect();
     try {

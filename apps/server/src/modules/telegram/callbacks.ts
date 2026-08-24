@@ -1,8 +1,8 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { OpportunityRepository } from '@job-radar/database';
-import type { FeedbackKind, OpportunityStatus } from '@job-radar/contracts';
-import type { Logger } from '@job-radar/observability';
+import type { OpportunityRepository } from '@openjob/database';
+import type { FeedbackKind, OpportunityStatus } from '@openjob/contracts';
+import type { Logger } from '@openjob/observability';
 
 export interface CallbackPayload {
   action: string;

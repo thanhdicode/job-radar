@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { processOpportunity } from '@job-radar/core';
+import { processOpportunity } from '@openjob/core';
 import { createSyntheticEvent, SYNTHETIC_FIXTURES } from '../connectors/synthetic.js';
 import type { AppContext } from '../health/routes.js';
 

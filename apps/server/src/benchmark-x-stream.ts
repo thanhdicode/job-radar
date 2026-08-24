@@ -30,7 +30,7 @@ function xLine(i: number): string {
       conversation_id: String(900000 + i),
       edit_history_tweet_ids: [String(1000000 + i)],
     },
-    matching_rules: [{ id: 'rule-1', tag: hot ? 'jobradar:v1:vi:web:01' : 'jobradar:v1:en:web:01' }],
+    matching_rules: [{ id: 'rule-1', tag: hot ? 'openjob:v1:vi:web:01' : 'openjob:v1:en:web:01' }],
     includes: { users: [{ id: '42', username: 'buyer_test', name: 'Buyer Test' }] },
   });
 }

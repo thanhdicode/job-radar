@@ -16,7 +16,7 @@ export default function Error({
 }) {
   useEffect(() => {
     // Surface for debugging; production builds keep it console-only (no PII).
-    console.error('[jobradar-ui]', error);
+    console.error('[openjob-ui]', error);
   }, [error]);
 
   return (

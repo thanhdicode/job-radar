@@ -117,7 +117,7 @@ const envSchema = z.object({
   DATABASE_POOL_MAX: positiveInt.default('20'),
 
   VALKEY_URL: z.string().min(1, 'VALKEY_URL is required'),
-  QUEUE_PREFIX: z.string().default('jobradar'),
+  QUEUE_PREFIX: z.string().default('openjob'),
 
   SESSION_SECRET: z.string().default('CHANGE_ME'),
   ADMIN_EMAIL: z.string().default(''),
@@ -158,7 +158,7 @@ const envSchema = z.object({
   X_RECONNECT_MIN_MS: positiveDuration.default('1000'),
   X_RECONNECT_MAX_MS: positiveDuration.default('300000'),
   X_RULE_RECONCILE_ON_START: booleanString.default('true'),
-  X_RULE_NAMESPACE: z.string().default('jobradar'),
+  X_RULE_NAMESPACE: z.string().default('openjob'),
   X_MAX_ACTIVE_RULES: positiveDuration.default('1000'),
   X_MAX_RULE_LENGTH: positiveDuration.default('1024'),
   X_DAILY_POST_READ_SOFT_LIMIT: positiveInt.default('5000'),
@@ -261,7 +261,7 @@ const envSchema = z.object({
   REDDIT_ENABLED: booleanString.default('false'),
   REDDIT_CLIENT_ID: z.string().default(''),
   REDDIT_CLIENT_SECRET: z.string().default(''),
-  REDDIT_USER_AGENT: z.string().default('platform:job-radar:v1.0.0 (by /u/jobradar_operator)'),
+  REDDIT_USER_AGENT: z.string().default('platform:openjob:v1.0.0 (by /u/openjob_operator)'),
   REDDIT_SUBREDDITS_JSON: z.string().default(
     '[{"name":"forhire","enabled":true},{"name":"jobbit","enabled":true},{"name":"hiring","enabled":true}]',
   ),

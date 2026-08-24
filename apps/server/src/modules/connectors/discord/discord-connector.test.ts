@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
-import type { DiscordConfig } from '@job-radar/config';
+import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
+import type { DiscordConfig } from '@openjob/config';
 import { FakeNotifier } from '../../telegram/fake-notifier.js';
 import { InMemoryProcessRepo } from '../shared/in-memory-process-repo.js';
 import { createDiscordMetrics } from './discord-metrics.js';
@@ -66,7 +66,7 @@ function readyEvent(): unknown {
     op: DiscordOp.DISPATCH,
     t: 'READY',
     s: 1,
-    d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'JobRadarBot' } },
+    d: { v: 10, session_id: 'session-1', user: { id: 'bot-1', username: 'OpenJobBot' } },
   };
 }
 

@@ -7,12 +7,12 @@ import type { BridgeRouteContext } from '../../src/modules/bridge/bridge-routes.
 import type { AppContext } from '../../src/modules/health/routes.js';
 import { InMemoryProcessRepo } from '../../src/modules/connectors/shared/in-memory-process-repo.js';
 import { FakeNotifier } from '../../src/modules/telegram/fake-notifier.js';
-import { ExactDedupEngine, SystemClock } from '@job-radar/core';
-import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@job-radar/observability';
-import { runMigrations, createPool, OpportunityRepository } from '@job-radar/database';
+import { ExactDedupEngine, SystemClock } from '@openjob/core';
+import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
+import { runMigrations, createPool, OpportunityRepository } from '@openjob/database';
 import type { Pool } from 'pg';
 
-const DATABASE_URL = process.env['DATABASE_URL'] ?? 'postgresql://jobradar:jobradar_dev@localhost:5432/jobradar';
+const DATABASE_URL = process.env['DATABASE_URL'] ?? 'postgresql://openjob:openjob_dev@localhost:55432/openjob';
 const WORKSPACE_ID = '00000000-0000-0000-0000-000000000001';
 
 function makeBridgeConfig() {

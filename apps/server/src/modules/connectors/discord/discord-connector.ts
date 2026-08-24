@@ -1,7 +1,7 @@
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
-import type { DiscordConfig } from '@job-radar/config';
-import type { Logger } from '@job-radar/observability';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
+import type { DiscordConfig } from '@openjob/config';
+import type { Logger } from '@openjob/observability';
 import { likelyOpportunityCandidate } from '../shared/candidate-gate.js';
 import {
   DiscordGatewayClient,

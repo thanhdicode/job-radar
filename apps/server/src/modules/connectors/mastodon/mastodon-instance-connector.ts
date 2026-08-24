@@ -1,9 +1,9 @@
-import type { Logger } from '@job-radar/observability';
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
+import type { Logger } from '@openjob/observability';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
 import type { MastodonMetrics } from './mastodon-metrics.js';
 import { setMastodonStateGauge } from './mastodon-metrics.js';
-import type { MastodonInstance } from '@job-radar/config';
+import type { MastodonInstance } from '@openjob/config';
 import { MastodonSseClient } from './mastodon-sse-client.js';
 import { discoverStreamingUrl } from './mastodon-discovery.js';
 import { parseMastodonStatus, type MastodonStatus } from './mastodon-types.js';

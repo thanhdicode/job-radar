@@ -1,18 +1,18 @@
-name: job-radar
+name: openjob
 
 services:
   postgres:
     image: postgres:18-alpine
     environment:
-      POSTGRES_DB: jobradar
-      POSTGRES_USER: jobradar
-      POSTGRES_PASSWORD: jobradar_dev
+      POSTGRES_DB: openjob
+      POSTGRES_USER: openjob
+      POSTGRES_PASSWORD: openjob_dev
     ports:
       - "55432:5432"
     volumes:
-      - jobradar_postgres:/var/lib/postgresql
+      - openjob_postgres:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U jobradar -d jobradar"]
+      test: ["CMD-SHELL", "pg_isready -U openjob -d openjob"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -20,13 +20,13 @@ services:
 
   valkey:
     image: valkey/valkey:8-alpine
-    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "jobradar_dev"]
+    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "openjob_dev"]
     ports:
       - "56379:6379"
     volumes:
-      - jobradar_valkey:/data
+      - openjob_valkey:/data
     healthcheck:
-      test: ["CMD", "valkey-cli", "-a", "jobradar_dev", "ping"]
+      test: ["CMD", "valkey-cli", "-a", "openjob_dev", "ping"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -50,7 +50,7 @@ services:
     ports:
       - "3001:3000"
     volumes:
-      - jobradar_grafana:/var/lib/grafana
+      - openjob_grafana:/var/lib/grafana
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
     restart: unless-stopped
 
@@ -67,7 +67,7 @@ services:
     ports:
       - "8100:8100"
     volumes:
-      - jobradar_fb_sessions:/data/sessions
+      - openjob_fb_sessions:/data/sessions
       - ./apps/fb-crawler/config:/config:ro
     restart: unless-stopped
 
@@ -85,7 +85,7 @@ services:
     restart: unless-stopped
 
 volumes:
-  jobradar_postgres:
-  jobradar_valkey:
-  jobradar_grafana:
-  jobradar_fb_sessions:
+  openjob_postgres:
+  openjob_valkey:
+  openjob_grafana:
+  openjob_fb_sessions:

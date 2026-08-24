@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { Registry } from 'prom-client';
-import type { Logger } from '@job-radar/observability';
+import type { Logger } from '@openjob/observability';
 import { JetstreamClient } from './bluesky-jetstream-client.js';
 import { createBlueskyMetrics } from './bluesky-metrics.js';
 import { MutableCursorProvider } from '../shared/checkpoint-store.js';

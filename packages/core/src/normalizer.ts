@@ -3,7 +3,7 @@ import type {
   RawOpportunityEvent,
   NormalizedObservation,
   ExternalOpenAction,
-} from '@job-radar/contracts';
+} from '@openjob/contracts';
 
 const URL_REGEX = /https?:\/\/[^\s<>"')]+/gi;
 const PHONE_REGEX = /(?:\+?84|0)\s?\d[\d\s.-]{7,15}\d/g;

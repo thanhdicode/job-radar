@@ -1,4 +1,4 @@
-import type { TelegramSourceChat, TelegramSourceConfig } from '@job-radar/config';
+import type { TelegramSourceChat, TelegramSourceConfig } from '@openjob/config';
 import type { AdmittedTelegramMessage, TelegramChatType } from './telegram-source-types.js';
 
 export interface AdmissionResult {

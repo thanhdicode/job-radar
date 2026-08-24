@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TelegramSourceConfig } from '@job-radar/config';
+import type { TelegramSourceConfig } from '@openjob/config';
 import {
   admitTelegramMessage,
   telegramPermalink,

@@ -2,8 +2,8 @@ import type {
   NotificationReceipt,
   NormalizedObservation,
   FastScoreResult,
-} from '@job-radar/contracts';
-import type { ProcessRepository } from '@job-radar/core';
+} from '@openjob/contracts';
+import type { ProcessRepository } from '@openjob/core';
 
 /**
  * In-memory ProcessRepository for unit tests that need to drive the full

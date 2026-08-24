@@ -1,6 +1,6 @@
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import { processOpportunity, type ProcessDeps } from '@job-radar/core';
-import type { Logger } from '@job-radar/observability';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import { processOpportunity, type ProcessDeps } from '@openjob/core';
+import type { Logger } from '@openjob/observability';
 import { likelyOpportunityCandidate } from '../shared/candidate-gate.js';
 import { compileXRules } from './x-rule-compiler.js';
 import { reconcileXRules, summarizeXRulePlan, type XRuleMutationClient } from './x-rule-reconciler.js';

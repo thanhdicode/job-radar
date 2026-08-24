@@ -1,16 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-# JobRadar VPS Bootstrap Script
+# OpenJob VPS Bootstrap Script
 # Run on a fresh Ubuntu 24.04/22.04 VPS (Oracle Cloud, DigitalOcean, etc.)
 # Usage: sudo bash bootstrap-vps.sh
 
-JOB_RADAR_VERSION="${JOB_RADAR_VERSION:-latest}"
+OPENJOB_VERSION="${OPENJOB_VERSION:-latest}"
 DOMAIN="${DOMAIN:-your-domain.com}"
 TLS_EMAIL="${TLS_EMAIL:-your-email@example.com}"
 
 echo "=========================================="
-echo " JobRadar VPS Bootstrap"
+echo " OpenJob VPS Bootstrap"
 echo "=========================================="
 
 # === 1. System Updates ===
@@ -86,13 +86,13 @@ dpkg-reconfigure -plow unattended-upgrades
 
 # === 8. Create Directory Structure ===
 echo "[8/8] Creating directory structure..."
-mkdir -p /opt/job-radar
-mkdir -p /opt/job-radar/data/{postgres,valkey,grafana,prometheus,caddy}
-mkdir -p /opt/job-radar/config
-mkdir -p /opt/job-radar/backup
-mkdir -p /opt/job-radar/scripts
+mkdir -p /opt/openjob
+mkdir -p /opt/openjob/data/{postgres,valkey,grafana,prometheus,caddy}
+mkdir -p /opt/openjob/config
+mkdir -p /opt/openjob/backup
+mkdir -p /opt/openjob/scripts
 
-chown -R 1000:1000 /opt/job-radar
+chown -R 1000:1000 /opt/openjob
 
 echo ""
 echo "=========================================="
@@ -100,8 +100,8 @@ echo " Bootstrap Complete!"
 echo "=========================================="
 echo ""
 echo "Next steps:"
-echo "  1. Copy your .env.production to /opt/job-radar/.env"
-echo "  2. Run: cd /opt/job-radar && docker compose -f compose.vps.yaml up -d"
+echo "  1. Copy your .env.production to /opt/openjob/.env"
+echo "  2. Run: cd /opt/openjob && docker compose -f compose.vps.yaml up -d"
 echo ""
 echo "Domain: ${DOMAIN}"
 echo "TLS Email: ${TLS_EMAIL}"

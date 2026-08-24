@@ -1,7 +1,7 @@
-import type { ConnectorHealth, ConnectorState } from '@job-radar/contracts';
-import type { MastodonInstance } from '@job-radar/config';
-import type { Logger } from '@job-radar/observability';
-import type { ProcessDeps } from '@job-radar/core';
+import type { ConnectorHealth, ConnectorState } from '@openjob/contracts';
+import type { MastodonInstance } from '@openjob/config';
+import type { Logger } from '@openjob/observability';
+import type { ProcessDeps } from '@openjob/core';
 import type { StreamingCheckpointStore } from '../shared/checkpoint-store.js';
 import type { MastodonMetrics } from './mastodon-metrics.js';
 import { setMastodonStateGauge } from './mastodon-metrics.js';

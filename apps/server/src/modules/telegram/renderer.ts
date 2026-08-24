@@ -1,4 +1,4 @@
-import type { NotificationIntent, ExternalOpenAction } from '@job-radar/contracts';
+import type { NotificationIntent, ExternalOpenAction } from '@openjob/contracts';
 
 const SAFE_URL_SCHEMES = ['http:', 'https:'];
 

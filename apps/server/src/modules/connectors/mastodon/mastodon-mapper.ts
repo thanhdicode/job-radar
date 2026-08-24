@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import { htmlToPlainText } from './mastodon-html.js';
 import type { MastodonStatus } from './mastodon-types.js';
 

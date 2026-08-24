@@ -56,7 +56,7 @@ export default function LoginPage() {
             <Radar className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-fg-primary">JobRadar</div>
+            <div className="text-sm font-semibold text-fg-primary">OpenJob</div>
             <div className="text-[10px] font-mono text-fg-muted uppercase">Control Plane</div>
           </div>
         </div>

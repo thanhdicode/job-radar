@@ -35,10 +35,10 @@ function getOrCreate<T extends Metric>(registry: Registry, name: string, make: (
 export function createJobSpyMetrics(registry: Registry): JobSpyMetrics {
   const searchesTotal = getOrCreate(
     registry,
-    'jobradar_jobspy_searches_total',
+    'openjob_jobspy_searches_total',
     () =>
       new Counter({
-        name: 'jobradar_jobspy_searches_total',
+        name: 'openjob_jobspy_searches_total',
         help: 'Total JobSpy search cycles executed',
         registers: [registry],
         labelNames: ['site'],
@@ -47,10 +47,10 @@ export function createJobSpyMetrics(registry: Registry): JobSpyMetrics {
 
   const jobsProcessed = getOrCreate(
     registry,
-    'jobradar_jobspy_jobs_processed_total',
+    'openjob_jobspy_jobs_processed_total',
     () =>
       new Counter({
-        name: 'jobradar_jobspy_jobs_processed_total',
+        name: 'openjob_jobspy_jobs_processed_total',
         help: 'Total JobSpy jobs processed through the ingestion boundary',
         registers: [registry],
         labelNames: ['site'],
@@ -59,10 +59,10 @@ export function createJobSpyMetrics(registry: Registry): JobSpyMetrics {
 
   const jobsDuplicated = getOrCreate(
     registry,
-    'jobradar_jobspy_jobs_duplicated_total',
+    'openjob_jobspy_jobs_duplicated_total',
     () =>
       new Counter({
-        name: 'jobradar_jobspy_jobs_duplicated_total',
+        name: 'openjob_jobspy_jobs_duplicated_total',
         help: 'Total JobSpy jobs deduplicated (already seen)',
         registers: [registry],
         labelNames: ['site'],
@@ -71,10 +71,10 @@ export function createJobSpyMetrics(registry: Registry): JobSpyMetrics {
 
   const errorsTotal = getOrCreate(
     registry,
-    'jobradar_jobspy_errors_total',
+    'openjob_jobspy_errors_total',
     () =>
       new Counter({
-        name: 'jobradar_jobspy_errors_total',
+        name: 'openjob_jobspy_errors_total',
         help: 'Total JobSpy connector errors',
         registers: [registry],
         labelNames: ['kind'],
@@ -83,10 +83,10 @@ export function createJobSpyMetrics(registry: Registry): JobSpyMetrics {
 
   const lastPollTimestamp = getOrCreate(
     registry,
-    'jobradar_jobspy_last_poll_timestamp_seconds',
+    'openjob_jobspy_last_poll_timestamp_seconds',
     () =>
       new Gauge({
-        name: 'jobradar_jobspy_last_poll_timestamp_seconds',
+        name: 'openjob_jobspy_last_poll_timestamp_seconds',
         help: 'Unix timestamp of the last successful JobSpy poll',
         registers: [registry],
       }),
@@ -94,10 +94,10 @@ export function createJobSpyMetrics(registry: Registry): JobSpyMetrics {
 
   const connectorState = getOrCreate(
     registry,
-    'jobradar_jobspy_connector_state',
+    'openjob_jobspy_connector_state',
     () =>
       new Gauge({
-        name: 'jobradar_jobspy_connector_state',
+        name: 'openjob_jobspy_connector_state',
         help: 'JobSpy connector health state (disabled=0, starting=1, running=2, connecting=3, reconnecting=4, degraded=5, rate_limited=6, auth_required=7, failed=8, stopped=9)',
         registers: [registry],
       }),

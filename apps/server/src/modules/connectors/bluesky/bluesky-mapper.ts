@@ -1,4 +1,4 @@
-import type { RawOpportunityEvent } from '@job-radar/contracts';
+import type { RawOpportunityEvent } from '@openjob/contracts';
 import type { BlueskyPostEvent } from './bluesky.types.js';
 
 export const BLUESKY_PARSER_VERSION = 'bluesky-jetstream-v1.0.0';

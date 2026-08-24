@@ -13,7 +13,7 @@ export function createPool(opts: PoolOptions): pg.Pool {
     connectionString: opts.connectionString,
     min: opts.min,
     max: opts.max,
-    application_name: 'job-radar',
+    application_name: 'openjob',
   });
 }
 
