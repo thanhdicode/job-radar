@@ -20,7 +20,7 @@ export default function RootPage() {
     <div className="center-screen">
       <div className="row">
         <span className="spinner" aria-hidden />
-        <span className="muted">Loading Job Radar…</span>
+        <span className="muted">Loading OpenJob…</span>
       </div>
     </div>
   );

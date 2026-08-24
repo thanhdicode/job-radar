@@ -6,9 +6,9 @@ import { CommandPalette } from '@/components/CommandPalette';
 import { ToastContainer } from '@/components/Toast';
 
 export const metadata: Metadata = {
-  title: 'Job Radar — Control Plane',
+  title: 'OpenJob — Control Plane',
   description:
-    'Job Radar control-plane dashboard. Read-only monitoring; never participates in the hot ingestion/alert path.',
+    'OpenJob control-plane dashboard. Read-only monitoring; never participates in the hot ingestion/alert path.',
   robots: { index: false, follow: false },
 };
 
