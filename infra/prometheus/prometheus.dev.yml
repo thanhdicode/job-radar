@@ -1,0 +1,25 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alerts.yml"
+
+# DEV-ONLY scrape config: in development the server runs on the host via
+# `pnpm dev`, not as a compose service, so Prometheus reaches it through
+# host.docker.internal. Production (compose.prod.yaml) keeps the real
+# `server` service target and mounts the original prometheus.yml.
+scrape_configs:
+  - job_name: job-radar-server
+    static_configs:
+      - targets: ["host.docker.internal:9464"]
+    metrics_path: /metrics
+    scheme: http
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres:5432"]
+
+  - job_name: valkey
+    static_configs:
+      - targets: ["valkey:6379"]

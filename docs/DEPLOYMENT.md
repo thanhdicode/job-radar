@@ -87,9 +87,9 @@ chỉ thiếu nút bấm feedback trong chat.
 ```bash
 crontab -e
 # 03:00 hằng ngày: dump postgres + rotate
-0 3 * * * cd /opt/job-radar && sudo ./scripts/backup.sh >> /var/log/jobradar-backup.log 2>&1
+0 3 * * * cd /opt/job-radar && sudo ./infra/backup.sh >> /var/log/jobradar-backup.log 2>&1
 ```
-Restore drill: `./scripts/restore.sh <dump-file>` (chạy thử 1 lần sau khi lên production —
+Restore drill: `./infra/restore.sh <dump-file>` (chạy thử 1 lần sau khi lên production —
 MVP gate #6 yêu cầu backup restore test PASS).
 
 ---

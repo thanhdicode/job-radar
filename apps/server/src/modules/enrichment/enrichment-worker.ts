@@ -28,7 +28,7 @@ const BANDS_AT_OR_ABOVE: Record<'HOT' | 'CRITICAL' | 'REVIEW', string[]> = {
   REVIEW: ['CRITICAL', 'HOT', 'REVIEW'],
 };
 
-export interface EnrichmentCandidate extends EnrichmentInput {}
+export type EnrichmentCandidate = EnrichmentInput;
 
 export async function pickEnrichmentCandidates(
   pool: Pool,

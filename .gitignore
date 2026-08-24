@@ -13,6 +13,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.pem
 *.key
 
@@ -62,3 +63,10 @@ apps/fb-crawler/*.html
 
 # Eve dev runtime snapshots
 .eve/
+
+# local agent/tool state
+.crush/
+.qwen/
+.serena/
+.kimi-code/
+agent/

@@ -36,10 +36,12 @@ services:
     image: prom/prometheus:latest
     profiles: ["observability"]
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "9090:9090"
     volumes:
-      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/prometheus.dev.yml:/etc/prometheus/prometheus.yml:ro
     restart: unless-stopped
 
   grafana:

@@ -2,10 +2,10 @@
   "$schema": "https://mintlify.com/schema.json",
   "name": "JobRadar",
   "logo": {
-    "dark": "/public/logo.svg",
-    "light": "/public/logo.svg"
+    "dark": "/assets/logo.svg",
+    "light": "/assets/logo.svg"
   },
-  "favicon": "/public/logo.svg",
+  "favicon": "/assets/logo.svg",
   "colors": {
     "primary": "#00D4FF",
     "light": "#38BDF8",

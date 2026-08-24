@@ -96,6 +96,6 @@ We’d love feedback on our scoring heuristics and connector architectures!
 ## 4. Product Hunt Launch Checklist
 
 - [ ] **Tagline**: Real-time opportunity intelligence engine for developers
-- [ ] **Thumbnail**: `public/logo.svg`
+- [ ] **Thumbnail**: `docs/assets/logo.svg`
 - [ ] **Gallery**: Overview dashboard, Lead detail modal, Latency trend charts, Telegram action alert screenshot
 - [ ] **Maker Comment**: Focus on problem solved for freelance engineers & agencies
