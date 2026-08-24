@@ -52,6 +52,15 @@ export default defineConfig({
       env: {
         PORT: '4010',
         NODE_ENV: 'development',
+        // Hermetic E2E: explicit env overrides repo .env, so disable every
+        // live connector — otherwise real firehose traffic buries seeded
+        // rows past page 1 within seconds.
+        BLUESKY_ENABLED: 'false',
+        MASTODON_ENABLED: 'false',
+        JOBBOARDS_ENABLED: 'false',
+        RSS_ENABLED: 'false',
+        ATS_ENABLED: 'false',
+        FB_BROWSER_ENABLED: 'false',
       },
     },
     {
