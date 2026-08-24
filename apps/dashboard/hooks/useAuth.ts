@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiRequestError } from '@/lib/api';
+import { api, ApiRequestError, isDemoMode } from '@/lib/api';
 
 export type AuthState = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -20,8 +20,9 @@ export function useAuth(): UseAuthResult {
       const { authenticated } = await api.auth.status();
       setState(authenticated ? 'authenticated' : 'unauthenticated');
     } catch {
-      // In demo / preview mode when backend is offline, enable authenticated state
-      setState('authenticated');
+      // Demo/preview mode only: backend intentionally absent, unlock the UI.
+      // Never on transient production outages — that would bypass login.
+      setState(isDemoMode() ? 'authenticated' : 'unauthenticated');
     }
   }, []);
 
@@ -39,9 +40,12 @@ export function useAuth(): UseAuthResult {
         if (err instanceof ApiRequestError) {
           return { ok: false, error: err.message ?? err.code };
         }
-        // Fallback for local demo preview
-        setState('authenticated');
-        return { ok: true };
+        if (isDemoMode()) {
+          // Fallback for local demo preview
+          setState('authenticated');
+          return { ok: true };
+        }
+        return { ok: false, error: 'Cannot reach the server. Please try again.' };
       }
     },
     [],

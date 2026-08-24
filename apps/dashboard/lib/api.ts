@@ -154,6 +154,9 @@ const MOCK_ANALYTICS: AnalyticsResponse = {
 
 const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
+/** True when the dashboard runs against mock data (explicit opt-in via env). */
+export const isDemoMode = (): boolean => DEMO_MODE;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {

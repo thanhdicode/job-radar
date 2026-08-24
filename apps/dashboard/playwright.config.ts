@@ -8,7 +8,8 @@ try {
   const envPath = resolve(__dirname, '../../.env');
   for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^([A-Z_]+)=(.*)$/);
-    if (m && !(m[1] in process.env)) process.env[m[1]!] = m[2]!;
+    const key = m?.[1];
+    if (key !== undefined && !(key in process.env)) process.env[key] = m?.[2] ?? '';
   }
   process.env.E2E_ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? '';
   process.env.E2E_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD_BOOTSTRAP ?? '';

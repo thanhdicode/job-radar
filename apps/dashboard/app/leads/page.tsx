@@ -155,6 +155,7 @@ function LeadsContent() {
           <button
             type="button"
             onClick={() => {
+              setFreshCount(0);
               if (page !== 1) updateUrl({ page: 1 });
               else void load();
             }}
