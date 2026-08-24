@@ -53,12 +53,10 @@ Next.js control plane only. It cannot be a dependency of ingestion or Telegram a
 ## `apps/android-companion`
 Native Kotlin. Separate build system; notification access is explicitly user granted. No Facebook DOM crawler/private API reverse engineering.
 
-## `tests`
-- `fixtures`: versioned redacted external payloads/events.
-- `contract`: schemas and connector parsing.
-- `integration`: Postgres/Valkey/Telegram boundary behavior.
-- `e2e`: complete synthetic vertical slice.
-- `performance`: internal latency/concurrency benchmarks.
+## Tests
+- `apps/server/test/integration/`: Postgres/Valkey/Telegram boundary behavior.
+- `packages/*/src/*.test.ts`: per-package unit tests (config, core).
+- `apps/dashboard/e2e/`: Playwright dashboard end-to-end tests.
 
 ## `infra`
 Local/server infrastructure configuration, not application business logic.

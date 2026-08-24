@@ -64,6 +64,7 @@ Bắt buộc đúng: `APP_DOMAIN`, `POSTGRES_PASSWORD`, `VALKEY_PASSWORD`,
 ### Bước 5 — Build & chạy
 ```bash
 sudo docker compose -f compose.prod.yaml up -d --build
+# Compose project name is `openjob` (set in compose.yaml). Old `job-radar` volumes from a previous upgrade are orphaned — remove them manually if you no longer need the old data.
 # Migration (chạy trong container, image đã đóng gói sẵn file SQL):
 sudo docker compose -f compose.prod.yaml exec server node packages/database/dist/migrate.js
 ```

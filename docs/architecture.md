@@ -106,7 +106,7 @@ Bands: CRITICAL (90+), HOT (75+), REVIEW (55+), STORE_ONLY (< 55 or suppressed).
 
 ```
 observations (UUID PK, source_id, source_event_id, text_* , author_*, score_*, dedup_fingerprint, timestamps)
-notification_intents (UUID PK, observation_id FK, telegram_message_id, dispatched_at, accepted_at)
+notifications (UNIQUE (opportunity_id, channel, generation); status PENDING|SENDING|SENT|FAILED|EXPIRED; external_chat_id, external_message_id, attempt_count, last_error_*)
 enrichment_results (UUID PK, opportunity_id FK, provider, result, cost, processing_time_ms)
 scoring_feedback (UUID PK, observation_id FK, band, user_action, source)  -- NEW in v1.2.0
 source_prior (source_id PK, total_observations, total_converted, conversion_rate)  -- NEW in v1.2.0

@@ -6,7 +6,7 @@
 git clone https://github.com/openjob/openjob.git
 cd openjob
 cp .env.example .env
-docker compose up -d postgres valkey
+docker compose up -d postgres valkey   # compose project name: openjob (old job-radar volumes are orphaned after upgrade)
 pnpm install
 pnpm db:migrate
 pnpm test
@@ -19,8 +19,8 @@ Server: `http://localhost:3000` | Health: `curl http://localhost:3000/health`
 
 1. Create bot via @BotFather → get token
 2. Message bot, visit `https://api.telegram.org/bot<TOKEN>/getUpdates` → get chat ID
-3. Set in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_ID`, `FAKE_NOTIFIER=false`
-4. Restart
+3. Set in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_ID`
+4. Restart — without a bot token the server runs the no-op fake notifier
 
 ## Enabling Connectors
 
