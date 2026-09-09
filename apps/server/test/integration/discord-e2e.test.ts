@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
-import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
+import { OpportunityRepository, runMigrations } from '@openjob/database';
 import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
 import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
 import type { DiscordConfig } from '@openjob/config';
@@ -115,6 +115,27 @@ async function readyTheConnector(transport: FakeDiscordTransport, runtime: Disco
   }
 }
 
+/**
+ * Wait until the notifier has fired at least `expected` times.
+ *
+ * For assertions that wait for something to APPEAR. The pipeline crosses a
+ * real database here, so a fixed delay tuned on a dev machine is not reliably
+ * enough on a CI runner - this is what made the HOT-message test fail with
+ * "expected +0 to be 1" on the first run that ever reached it. Returns as soon
+ * as the count is reached; on timeout it returns anyway so the caller's own
+ * expect() reports the real mismatch rather than a generic timeout.
+ *
+ * Deliberately not used for the toBe(0) cases below: absence cannot be polled
+ * for, so those keep a fixed delay on purpose.
+ */
+async function waitForCallCount(expected: number, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (notifier.callCount >= expected) return;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
 beforeAll(async () => {
   await runMigrations(DATABASE_URL);
   pool = new Pool({ connectionString: DATABASE_URL, application_name: 'openjob-discord-e2e' });
@@ -140,7 +161,7 @@ describe('DISCORD-E2E: vertical slice through real Phase 0 pipeline', () => {
     const { runtime, transport } = buildRuntime();
     await readyTheConnector(transport, runtime);
     transport.serverSendJson(messageCreate('msg-001', 'Cần dev làm landing page, inbox báo giá. Cần gấp.'));
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForCallCount(1);
 
     expect(notifier.callCount).toBe(1);
     const call = notifier.calls[0]!;
@@ -216,8 +237,10 @@ describe('DISCORD-E2E: vertical slice through real Phase 0 pipeline', () => {
     const { runtime, transport } = buildRuntime();
     await readyTheConnector(transport, runtime);
     transport.serverSendJson(messageCreate('msg-007', 'Cần dev làm landing page, inbox báo giá. Cần gấp.'));
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForCallCount(1);
     transport.serverSendJson(messageCreate('msg-007', 'Cần dev làm landing page, inbox báo giá. Cần gấp.'));
+    // Fixed delay on purpose: this asserts the duplicate produces NO second
+    // notification, and absence cannot be polled for.
     await new Promise((r) => setTimeout(r, 100));
 
     expect(notifier.callCount).toBe(1);
