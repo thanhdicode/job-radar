@@ -2,7 +2,9 @@
 FROM node:24-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache libc6-compat python3 make g++
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# tsconfig.base.json is required: every package tsconfig extends "../../tsconfig.base.json",
+# so without it `pnpm build` dies at the first package with TS5083.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/server/package.json ./apps/server/package.json
 # corepack, not `npm i -g pnpm`: package.json pins packageManager, and a
