@@ -1,8 +1,20 @@
 name: Release
 
+# UNCONFIGURED - manual dispatch only, deliberately not on push.
+#
+# This workflow has never succeeded. The step below references
+# `semantic-release/semantic-release@v24`, which does not exist: semantic-release
+# ships as a CLI, not a GitHub Action, so the run fails at action resolution and
+# the `with:` inputs are not real inputs either. It has failed on every push to
+# main since it was added.
+#
+# Turning it on is a product decision, not a repair: @semantic-release/changelog
+# rewrites CHANGELOG.md, which this repo maintains by hand in Keep a Changelog
+# format, and it would tag + publish a GitHub release on every push to main.
+# To adopt it: add a release config (.releaserc.json), run it as
+# `npx semantic-release` after a `pnpm/action-setup` step, then restore the
+# push trigger.
 on:
-  push:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:

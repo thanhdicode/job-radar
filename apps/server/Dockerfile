@@ -5,7 +5,10 @@ RUN apk add --no-cache libc6-compat python3 make g++
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY packages ./packages
 COPY apps/server/package.json ./apps/server/package.json
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
+# corepack, not `npm i -g pnpm`: package.json pins packageManager, and a
+# globally-installed pnpm 10 cannot verify that pin, failing the build with
+# ERR_PNPM_PNPM_ENGINE_IDENTITY_UNVERIFIABLE. Matches apps/dashboard/Dockerfile.
+RUN corepack enable && pnpm install --frozen-lockfile
 COPY apps/server ./apps/server
 RUN pnpm build
 
@@ -17,7 +20,7 @@ RUN apk add --no-cache wget curl ca-certificates && \
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY packages ./packages
 COPY apps/server/package.json ./apps/server/package.json
-RUN npm install -g pnpm && pnpm install --frozen-lockfile --prod
+RUN corepack enable && pnpm install --frozen-lockfile --prod
 COPY --from=builder /app/apps/server/dist ./apps/server/dist
 COPY --from=builder /app/packages/core/dist ./packages/core/dist
 COPY --from=builder /app/packages/config/dist ./packages/config/dist

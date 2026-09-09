@@ -22,6 +22,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Must precede setup-node: its cache:'pnpm' shells out to pnpm to locate
+      # the store, so the binary has to exist before that step runs.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -75,6 +80,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Must precede setup-node: its cache:'pnpm' shells out to pnpm to locate
+      # the store, so the binary has to exist before that step runs.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -117,6 +127,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Must precede setup-node: its cache:'pnpm' shells out to pnpm to locate
+      # the store, so the binary has to exist before that step runs.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -146,14 +161,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install trufflesuite/secretlint
+      - name: Install secretlint
         run: |
-          npm i -g secretlint secretlint-plugin-jaexp secretlint-preset-recommended
+          npm i -g secretlint@13 @secretlint/secretlint-rule-preset-recommend@13
         shell: bash
 
+      # No `|| true`: a scan that cannot fail is decorative. Local dev
+      # connection strings are allowlisted in .secretlintrc.json, so a finding
+      # here means a real credential reached the tree.
       - name: Run secret scan
         run: |
-          secretlint '**/*.ts' '**/*.js' '**/*.json' '--config=.secretlintrc.json' || echo "Secrets detected - review above"
+          secretlint '**/*.ts' '**/*.js' '**/*.json'
         shell: bash
 
   # Dependabot auto-approval (no job needed - just config below)
