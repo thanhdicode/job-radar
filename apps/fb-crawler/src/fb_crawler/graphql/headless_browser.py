@@ -9,8 +9,10 @@ This is more reliable than HTML scraping and faster than full browser automation
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import random
+import tempfile
 from typing import Any
 
 from playwright.async_api import Browser, BrowserContext, Playwright, async_playwright
@@ -100,18 +102,32 @@ class HeadlessBrowserPoller:
         if not self._context:
             return False
         try:
-            await self._context.storage_state(path=self.session_file)
             # The file holds live Facebook auth cookies (c_user, xs) - a full
-            # account takeover in plain text. Playwright writes it with the
-            # default umask, i.e. world-readable 0644, and this path is a shared
-            # docker volume in production. Narrow it to owner-only.
+            # account takeover in plain text, on what is a shared docker volume
+            # in production. Letting Playwright write the path directly creates
+            # it with the default umask (world-readable 0644) and chmod'ing
+            # afterwards still leaves a window where any other user on the
+            # volume can read it. So take the state in memory and write it
+            # through mkstemp, which creates the file 0600 from the start, then
+            # rename it into place. os.replace is atomic, so a crash mid-write
+            # cannot truncate a working session file either.
+            state = await self._context.storage_state()
+            parent = os.path.dirname(os.path.abspath(self.session_file))
+            os.makedirs(parent, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=parent, prefix=".session-", suffix=".tmp")
             try:
-                os.chmod(self.session_file, 0o600)
-            except OSError as exc:
-                # Best-effort: chmod is a no-op on Windows dev machines and can
-                # fail on some volume drivers. Losing the hardening must not
-                # lose the session write that just succeeded.
-                logger.warning("session_state_chmod_failed", error=str(exc))
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    json.dump(state, fh)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(tmp, self.session_file)
+            except BaseException:
+                # Never leave a partial file holding cookies lying around.
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
             logger.info("session_state_saved", path=self.session_file)
             return True
         except Exception as exc:
