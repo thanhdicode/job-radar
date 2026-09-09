@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import pg from 'pg';
-import { createPool, OpportunityRepository, runMigrations } from '@openjob/database';
+import { OpportunityRepository, runMigrations } from '@openjob/database';
 import { ExactDedupEngine, SystemClock, type ProcessDeps } from '@openjob/core';
 import { createMetricsRegistry, createHotPathMetrics, createLogger } from '@openjob/observability';
 import type { TelegramSourceConfig, DiscordConfig } from '@openjob/config';
@@ -29,6 +29,26 @@ const registry = createMetricsRegistry();
 const metrics = createHotPathMetrics(registry);
 const dedup = new ExactDedupEngine();
 const logger = createLogger({ level: 'silent' });
+
+/**
+ * Wait for the notifier to have been called at least `expected` times.
+ *
+ * Delivery is asynchronous, so a fixed sleep encodes a guess about how long
+ * the pipeline takes. On a loaded CI runner that guess is wrong and the test
+ * fails with "expected +0 to be 1" even though the code is correct. Poll for
+ * the call to APPEAR instead, then assert the exact count as before.
+ *
+ * Note this is only valid for assertions that something HAPPENS. Assertions
+ * that something never happens still need a fixed delay, because there is no
+ * event to poll for.
+ */
+async function waitForCallCount(expected: number, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (notifier.callCount >= expected) return;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
 
 const telegramConfig: TelegramSourceConfig = {
   enabled: true,
@@ -168,7 +188,7 @@ describe('CROSS-SOURCE-E2E: Telegram + Discord isolation and shared pipeline', (
     // Send a hot message from each source — different texts to avoid cross-source dedup.
     tgRuntime.connector.ingest(tgUpdate(-1001234567890, 100, 'Cần dev làm landing page, inbox báo giá. Cần gấp.'));
     transport.serverSendJson(discordMessage('msg-001', 'Cần dev làm mobile app, inbox báo giá. Cần gấp.'));
-    await new Promise((r) => setTimeout(r, 200));
+    await waitForCallCount(2);
 
     expect(notifier.callCount).toBe(2);
     const connectorTypes = notifier.calls.map((c) => c.intent.connectorType).sort();
@@ -229,7 +249,7 @@ describe('CROSS-SOURCE-E2E: Telegram + Discord isolation and shared pipeline', (
     expect(discordRuntime.connector.getState()).toBe('RUNNING');
 
     transport.serverSendJson(discordMessage('msg-002', 'Cần dev làm landing page, inbox báo giá. Cần gấp.'));
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForCallCount(1);
 
     expect(notifier.callCount).toBe(1);
     expect(notifier.calls[0]!.intent.connectorType).toBe('discord');
@@ -288,7 +308,7 @@ describe('CROSS-SOURCE-E2E: Telegram + Discord isolation and shared pipeline', (
     const hotText = 'Cần dev làm landing page, inbox báo giá. Cần gấp.';
     tgRuntime.connector.ingest(tgUpdate(-1001234567890, 200, hotText));
     transport.serverSendJson(discordMessage('msg-003', hotText));
-    await new Promise((r) => setTimeout(r, 100));
+    await waitForCallCount(1);
 
     // One notification (cross-source dedup by fingerprintNear).
     expect(notifier.callCount).toBe(1);
