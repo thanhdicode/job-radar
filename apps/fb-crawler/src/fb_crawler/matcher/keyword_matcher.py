@@ -29,7 +29,12 @@ def _fold_accents(text: str) -> str:
     Vietnamese: 'cần' → 'can', 'tìm' → 'tim', etc.
     """
     normalized = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in normalized if not unicodedata.combining(c))
+    without_marks = "".join(c for c in normalized if not unicodedata.combining(c))
+    # đ/Đ are standalone Vietnamese letters, not a base letter plus a
+    # combining mark, so NFKD leaves them untouched. Fold them explicitly so
+    # posts written with diacritics and the common ASCII style used in
+    # Facebook groups match the same keyword ("đang" == "dang").
+    return without_marks.translate(str.maketrans({"đ": "d", "Đ": "D"}))
 
 
 def _normalize_text(text: str) -> str:
@@ -40,14 +45,17 @@ def _normalize_text(text: str) -> str:
     return text
 
 def _keyword_pattern(kw: str) -> re.Pattern[str]:
-    """Compile a keyword into a match pattern.
+    """Compile a keyword into a token-bounded match pattern.
 
-    Single-token alphanumeric keywords require word boundaries so short
-    terms cannot match inside unrelated words.
+    Bound the start/end when they are word characters, including multi-word
+    phrases. Without the trailing boundary, Vietnamese ``can dev`` also
+    matches the English supply-side phrase ``I can develop websites``.
+    Punctuation-led terms such as ``$`` remain literal substring matches.
     """
-    if " " not in kw and kw.isalnum():
-        return re.compile(rf"\b{re.escape(kw)}\b")
-    return re.compile(re.escape(kw))
+    escaped = re.escape(kw)
+    start = r"(?<!\w)" if kw and kw[0].isalnum() else ""
+    end = r"(?!\w)" if kw and kw[-1].isalnum() else ""
+    return re.compile(f"{start}{escaped}{end}")
 
 
 # Category scores (mirrors FastScore in MASTER_PLAN.md section 12)
@@ -85,7 +93,10 @@ class KeywordMatcher:
         self.budget = self._load_category(keywords_config, "budget")
         self.job_seeker = self._load_category(keywords_config, "job_seeker")
         self.provider_offer = self._load_category(keywords_config, "provider_offer")
-        self.demand_context = self._load_category(keywords_config, "demand_context")
+        self.provider_override_context = self._load_category(
+            keywords_config, "provider_override_context"
+        )
+        self.generic_employment = self._load_category(keywords_config, "generic_employment")
         self.hard_negatives = self._load_category(keywords_config, "hard_negatives")
 
     def _load_category(
@@ -123,18 +134,59 @@ class KeywordMatcher:
                 if pattern.search(text):
                     return None
 
-        provider_offer = any(
-            pattern.search(text)
+        provider_entries = [
+            (keyword, pattern)
             for locale in ("vi", "en")
-            for _kw, pattern in self.provider_offer.get(locale, [])
-        )
-        demand_context = any(
-            pattern.search(text)
+            for keyword, pattern in self.provider_offer.get(locale, [])
+        ]
+        buyer_patterns = [
+            pattern
             for locale in ("vi", "en")
-            for _kw, pattern in self.demand_context.get(locale, [])
+            for _kw, pattern in self.buyer_intent.get(locale, [])
+        ]
+        override_patterns = [
+            pattern
+            for locale in ("vi", "en")
+            for _kw, pattern in self.provider_override_context.get(locale, [])
+        ]
+        service_patterns = [
+            pattern
+            for locale in ("vi", "en")
+            for _kw, pattern in self.service_skills.get(locale, [])
+        ]
+        has_provider_offer = any(pattern.search(text) for _, pattern in provider_entries)
+        has_override_context = any(pattern.search(text) for pattern in override_patterns)
+
+        # A provider-led clause is supply-side even when it ends in a
+        # buyer-shaped CTA. The exception is a complete buyer request in an
+        # earlier clause (buyer grammar + software service), followed by wording
+        # such as "nhận làm được thì inbox". This is clause-local on purpose:
+        # global first/last-occurrence rules misclassify both seller CTAs and
+        # buyers describing a failed provider.
+        seller_prefix = re.compile(
+            r"^(?:em|minh|toi|ben em|ben minh|team em|we|i|our team)\s+"
+            r"(?:(?:la|am|are)\s+)?(?:a\s+)?"
         )
-        if provider_offer and not demand_context:
-            return None
+        ambiguous_nouns = {"freelancer", "outsource"}
+        prior_buyer_request = False
+        for raw_clause in re.split(r"[.!?\n]+", text):
+            clause = raw_clause.strip(" \t\"'“”‘’")
+            if not clause:
+                continue
+            stripped = seller_prefix.sub("", clause, count=1)
+            had_self_prefix = stripped != clause
+            seller_led = any(
+                pattern.match(stripped)
+                and (keyword not in ambiguous_nouns or had_self_prefix)
+                for keyword, pattern in provider_entries
+            )
+            if seller_led and not prior_buyer_request:
+                return None
+            clause_has_buyer = any(pattern.search(clause) for pattern in buyer_patterns)
+            clause_has_override = any(pattern.search(clause) for pattern in override_patterns)
+            clause_has_service = any(pattern.search(clause) for pattern in service_patterns)
+            if (clause_has_buyer or clause_has_override) and clause_has_service:
+                prior_buyer_request = True
 
         # Check hard negatives first
         for locale in ("vi", "en"):
@@ -159,17 +211,50 @@ class KeywordMatcher:
             if has_buyer_intent:
                 break
 
+        # A generic override ("ai nhận", "bên nào nhận") is buyer intent only
+        # with a software-service object. Without that constraint, ordinary
+        # requests such as "ai nhận ship đơn này" become software leads.
+        has_service_context = any(pattern.search(text) for pattern in service_patterns)
+        if not has_buyer_intent and has_override_context and has_service_context:
+            for locale in ("vi", "en"):
+                for kw, pattern in self.provider_override_context.get(locale, []):
+                    if pattern.search(text):
+                        matched_keywords.append(
+                            MatchedKeyword(keyword=kw, category="buyer_intent", locale=locale)
+                        )
+                        has_buyer_intent = True
+                        buyer_intent_locale = locale
+                        break
+                if has_buyer_intent:
+                    break
+
+        # A provider mention that is neither seller-led nor part of an explicit
+        # demand phrase is ambiguous supply, not enough to enter through the
+        # broad service+contact fallback.
+        if has_provider_offer and not has_buyer_intent:
+            return None
+
         if has_buyer_intent:
             score += CATEGORY_SCORES["buyer_intent"]
         else:
+            # Generic staff ads can mention incidental technology (a cashier
+            # using a POS tool, content staff posting to WordPress). They must
+            # not enter through the service+contact fallback; specific IT
+            # recruitment phrases above still enter as buyer intent.
+            generic_employment = any(
+                pattern.search(text)
+                for locale in ("vi", "en")
+                for _kw, pattern in self.generic_employment.get(locale, [])
+            )
+            if generic_employment:
+                return None
+
             # Check service/skill match — only admitted with supporting signal
             has_service = False
-            service_locale = "en"
             for locale in ("vi", "en"):
                 for kw, pattern in self.service_skills.get(locale, []):
                     if pattern.search(text):
                         has_service = True
-                        service_locale = locale
                         matched_keywords.append(
                             MatchedKeyword(keyword=kw, category="service_skills", locale=locale)
                         )

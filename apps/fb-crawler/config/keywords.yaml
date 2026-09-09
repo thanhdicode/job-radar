@@ -13,7 +13,9 @@ provider_offer:
     - "code thue"
     - "lam thue"
     - "freelancer"
+    - "freelancer nhan"
     - "outsource"
+    - "em nhan luon"
   en:
     - "freelancer"
     - "outsource"
@@ -22,24 +24,38 @@ provider_offer:
     - "i build"
     - "i can build"
     - "hire me"
-demand_context:
+    - "recruitment service"
+
+# Strong demand forms that prove a provider term ("nhận làm", "freelancer")
+# belongs to a buyer request rather than a provider advertisement. Keep this
+# contextual: generic standalone "cần" and "báo giá" also occur in seller CTAs.
+provider_override_context:
   vi:
-    - "can"
-    - "tim"
-    - "thue"
-    - "tuyen"
     - "ai nhan"
-    - "co ai"
-    - "bao gia"
-    - "ngan sach"
+    - "co ai nhan"
+    - "ben nao nhan"
+    - "team nao nhan"
+    - "ai lam duoc"
+    - "ai code duoc"
+    - "can nguoi nhan"
+    - "can nguoi lam"
+    - "can thue freelancer"
+    - "can freelancer"
+    - "tim freelancer"
+    - "thue freelancer"
   en:
-    - "need"
-    - "looking"
-    - "seeking"
-    - "hire"
-    - "hiring"
-    - "budget"
-    - "quote"
+    - "can someone build"
+    - "can someone fix"
+    - "any developer available"
+    - "any dev available"
+    - "need a freelancer"
+    - "need freelancer"
+    - "looking for a freelancer"
+    - "looking for freelancer"
+    - "hire a freelancer"
+    - "hire freelancer"
+    - "need to outsource"
+    - "looking to outsource"
 
 buyer_intent:
   vi:
@@ -56,10 +72,12 @@ buyer_intent:
     - "ai nhan lam app khong"
     - "can tool automation"
     - "can freelancer"
-    - "tuy dung dev"
-    - "tuy dung lap trinh vien"
-    - "tuy dung it"
-    - "tuy dung developer"
+    - "can dev"
+    - "can coder"
+    - "tuyen dung dev"
+    - "tuyen dung lap trinh vien"
+    - "tuyen dung it"
+    - "tuyen dung developer"
     - "viec lam it"
     - "viec lam dev"
     - "viec lam remote"
@@ -75,9 +93,12 @@ buyer_intent:
     - "cần người build"
     - "ai rảnh code"
     - "ai rảnh làm web"
+    - "ai làm được"
+    - "ai code được"
+    - "bên nào nhận"
+    - "team nào nhận"
     - "fix web"
     - "sửa web"
-    - "có dự án"
     - "có ai nhận"
     - "tìm người code"
     - "tìm người làm app"
@@ -87,6 +108,8 @@ buyer_intent:
     - "thuê coder"
     - "tuyển coder"
     - "tuyển freelancer"
+    - "tuyển nhân viên it"
+    - "tuyển nhân viên kỹ thuật phần mềm"
   en:
     - "looking for developer"
     - "looking for dev"
@@ -146,8 +169,10 @@ buyer_intent:
 
 service_skills:
   vi:
+    - "web"
     - "website"
     - "web app"
+    - "dashboard"
     - "landing page"
     - "mobile app"
     - "android"
@@ -190,9 +215,11 @@ service_skills:
     - "playwright"
     - "puppeteer"
   en:
+    - "web"
     - "website"
     - "web app"
     - "web application"
+    - "dashboard"
     - "landing page"
     - "mobile app"
     - "android app"
@@ -231,7 +258,7 @@ service_skills:
     - "k8s"
     - "machine learning"
     - "data science"
-    - "ai"
+    - "artificial intelligence"
     - "ml"
     - "tool"
     - "script"
@@ -279,6 +306,7 @@ transaction_contact:
 
 urgency:
   vi:
+    - "gap"
     - "asap"
     - "hom nay"
     - "ngay mai"
@@ -313,6 +341,24 @@ budget:
     - "k/month"
     - "/year"
     - "annual salary"
+
+# Generic employee recruitment is not a software-service lead by itself. It
+# may mention incidental tools (POS, Excel, CRM, WordPress), so block the
+# service+contact fallback unless a specific IT buyer-intent phrase matched.
+generic_employment:
+  vi:
+    - "tuyen nhan vien"
+    - "dang tuyen nhan vien"
+    - "can nhan vien"
+    - "can thue nhan vien"
+    - "tuyen cong tac vien"
+    - "can cong tac vien"
+    - "can thue cong tac vien"
+    - "tuyen van hanh"
+    - "can nguoi van hanh"
+  en:
+    - "hiring staff"
+    - "hiring assistant"
 
 job_seeker:
   vi:
@@ -354,7 +400,8 @@ hard_negatives:
     - "chuyen lam web"
     - "gia mem"
     - "theo doi ib"
-    - "nhan vien"
+    - "dich vu tuyen dung"
+    - "chuyen tuyen dung"
   en:
     - "course"
     - "tutorial"
