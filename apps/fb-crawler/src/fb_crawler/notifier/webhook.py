@@ -29,10 +29,12 @@ class WebhookNotifier:
     def __init__(
         self,
         webhook_url: str,
+        webhook_secret: str,
         timeout_seconds: int = 10,
         max_retries: int = 3,
     ) -> None:
         self.webhook_url = webhook_url
+        self.webhook_secret = webhook_secret
         self.timeout_seconds = timeout_seconds
         self.max_retries = max_retries
         self._client: httpx.AsyncClient | None = None
@@ -41,7 +43,10 @@ class WebhookNotifier:
         if self._client is None or self._client.is_closed:
             self._client = httpx.AsyncClient(
                 timeout=self.timeout_seconds,
-                headers={"Content-Type": "application/json"},
+                headers={
+                    "Content-Type": "application/json",
+                    "X-OpenJob-FB-Webhook-Secret": self.webhook_secret,
+                },
             )
         return self._client
 

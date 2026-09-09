@@ -4,6 +4,20 @@ import type { MatchedJobData } from './fb-browser-schemas.js';
 export const FB_BROWSER_PARSER_VERSION = 'fb-browser-v1';
 export const FB_BROWSER_CONNECTOR_TYPE: ConnectorType = 'facebook_browser';
 
+export function canonicalizeFacebookPostUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'www.facebook.com' || parsed.hostname === 'facebook.com' || parsed.hostname.endsWith('.facebook.com')) {
+      parsed.search = '';
+      parsed.hash = '';
+      return parsed.toString();
+    }
+  } catch {
+    // Schema validation rejects malformed URLs before mapping.
+  }
+  return url;
+}
+
 export interface MapFbPostOptions {
   sourceId: string;
   receivedAt: Date;
@@ -28,8 +42,9 @@ export function mapFbPost(
   };
 
   if (post.post_url) {
-    content.canonicalUrl = post.post_url;
-    content.openAction = { kind: 'url', url: post.post_url };
+    const canonicalUrl = canonicalizeFacebookPostUrl(post.post_url);
+    content.canonicalUrl = canonicalUrl;
+    content.openAction = { kind: 'url', url: canonicalUrl };
   } else {
     content.openAction = { kind: 'none', reasonCode: 'NO_POST_URL' };
   }

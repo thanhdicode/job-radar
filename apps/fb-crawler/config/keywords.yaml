@@ -1,6 +1,46 @@
 # Keyword packs for job posting detection — bilingual (Vietnamese + English)
 # Organized by category, matching the FastScore model in MASTER_PLAN.md
 
+provider_offer:
+  vi:
+    - "nhan lam"
+    - "nhan code"
+    - "nhan fix"
+    - "nhan sua"
+    - "nhan outsource"
+    - "nhan du an"
+    - "nhan viec"
+    - "code thue"
+    - "lam thue"
+    - "freelancer"
+    - "outsource"
+  en:
+    - "freelancer"
+    - "outsource"
+    - "available for hire"
+    - "offering development"
+    - "i build"
+    - "i can build"
+    - "hire me"
+demand_context:
+  vi:
+    - "can"
+    - "tim"
+    - "thue"
+    - "tuyen"
+    - "ai nhan"
+    - "co ai"
+    - "bao gia"
+    - "ngan sach"
+  en:
+    - "need"
+    - "looking"
+    - "seeking"
+    - "hire"
+    - "hiring"
+    - "budget"
+    - "quote"
+
 buyer_intent:
   vi:
     - "can nguoi lam web"
@@ -23,8 +63,6 @@ buyer_intent:
     - "viec lam it"
     - "viec lam dev"
     - "viec lam remote"
-    - "nhận code"
-    - "nhận làm web"
     - "cần người làm"
     - "tìm người làm"
     - "cần thuê dev"
@@ -37,19 +75,8 @@ buyer_intent:
     - "cần người build"
     - "ai rảnh code"
     - "ai rảnh làm web"
-    - "nhận làm tool"
-    - "nhận code tool"
-    - "code tool"
-    - "làm tool"
-    - "nhận fix bug"
-    - "nhận sửa web"
     - "fix web"
     - "sửa web"
-    - "nhận làm app"
-    - "build app"
-    - "làm app"
-    - "nhận outsource"
-    - "nhận dự án"
     - "có dự án"
     - "có ai nhận"
     - "tìm người code"
@@ -58,15 +85,6 @@ buyer_intent:
     - "cần người làm tool"
     - "thuê người code"
     - "thuê coder"
-    - "freelancer"
-    - "freelance"
-    - "outsource"
-    - "code thuê"
-    - "làm thuê"
-    - "nhận việc"
-    - "tìm việc"
-    - "cần việc"
-    - "việc làm freelancer"
     - "tuyển coder"
     - "tuyển freelancer"
   en:
@@ -235,6 +253,7 @@ transaction_contact:
   vi:
     - "lien he"
     - "inbox"
+    - "ib"
     - "nhan tin"
     - "gui cv"
     - "gui portfolio"
@@ -260,7 +279,6 @@ transaction_contact:
 
 urgency:
   vi:
-    - "gap"
     - "asap"
     - "hom nay"
     - "ngay mai"
@@ -296,6 +314,22 @@ budget:
     - "/year"
     - "annual salary"
 
+job_seeker:
+  vi:
+    - "tim viec"
+    - "can viec"
+    - "xin viec"
+    - "tim job"
+    - "tim viec lam"
+    - "dang tim viec"
+  en:
+    - "looking for work"
+    - "looking for a job"
+    - "seeking a job"
+    - "job seeker"
+    - "available for work"
+    - "open to work"
+
 hard_negatives:
   vi:
     - "khoa hoc"
@@ -305,6 +339,22 @@ hard_negatives:
     - "tutorial"
     - "mien phi"
     - "free course"
+    - "can 1 m"
+    - "can nguoi di choi"
+    - "can nguoi di cafe"
+    - "tim ban"
+    - "ban nhat"
+    - "do an"
+    - "bai tap lon"
+    - "code do an"
+    - "can 1 m.q.h"
+    - "chuyen web"
+    - "chuyen code"
+    - "chuyen python"
+    - "chuyen lam web"
+    - "gia mem"
+    - "theo doi ib"
+    - "nhan vien"
   en:
     - "course"
     - "tutorial"

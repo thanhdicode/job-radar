@@ -50,7 +50,7 @@ function LeadsContent() {
   const [selectedLead, setSelectedLead] = useState<LeadDetailItem | null>(null);
 
   const [band, setBand] = useState(searchParams.get('band') ?? '');
-  const [source, setSource] = useState(searchParams.get('source') ?? '');
+  const [source, setSource] = useState(searchParams.get('source') ?? 'facebook_browser');
   const [status, setStatus] = useState(searchParams.get('status') ?? '');
   const [qInput, setQInput] = useState(searchParams.get('q') ?? '');
   const [q, setQ] = useState(searchParams.get('q') ?? '');
@@ -371,9 +371,11 @@ function LeadsContent() {
                                 href={lead.canonical_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
+                                onClick={() => {
+                                  void api.markLeadViewed(lead.id);
+                                }}
                                 className="flex items-center gap-1 px-1.5 py-1 text-[10px] font-mono uppercase tracking-wide text-accent hover:bg-accent/10 rounded-ui transition-colors"
-                                title="Open original post in new tab"
+                                title="Open the exact original post and mark this lead viewed"
                               >
                                 <ExternalLink className="w-3 h-3" />
                                 OPEN

@@ -41,6 +41,7 @@ export interface AppContext {
   enrichmentService?: EnrichmentService;
   /** Facebook browser crawler connector (webhook receiver). */
   fbBrowserConnector?: FbBrowserConnector;
+  fbBrowserWebhookSecret?: string;
   /** Scoring feedback service (user actions on scored opportunities). */
   feedbackService?: FeedbackService;
   /** Registered connectors that contribute to /health/connectors. */

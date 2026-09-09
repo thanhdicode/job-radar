@@ -398,6 +398,17 @@ export class OpportunityRepository {
     };
   }
 
+  async markViewed(opportunityId: string): Promise<boolean> {
+    const res = await this.pool.query(
+      `UPDATE opportunities
+          SET viewed_at = COALESCE(viewed_at, now()), updated_at = now()
+        WHERE id = $1
+        RETURNING viewed_at`,
+      [opportunityId],
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
   async countObservations(sourceId: string, sourceEventId: string): Promise<number> {
     const { rows } = await this.pool.query(
       `SELECT count(*)::int AS c FROM observations WHERE source_id = $1 AND source_event_id = $2`,

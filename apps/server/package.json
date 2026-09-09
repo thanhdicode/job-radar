@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
     "test": "vitest run",
-    "test:unit": "vitest run --testPathIgnorePatterns integration",
+    "test:unit": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e-dedup": "tsx test/e2e-dedup-merge.ts",
     "benchmark:hot": "tsx src/benchmark-hot-path.ts",

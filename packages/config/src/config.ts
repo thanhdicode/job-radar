@@ -242,6 +242,7 @@ const envSchema = z.object({
   FB_BROWSER_ENABLED: booleanString.default('false'),
   FB_BROWSER_CRAWLER_BASE_URL: z.string().url().default('http://localhost:8100'),
   FB_BROWSER_CRAWL_INTERVAL_MS: positiveInt.default('900000'),
+  FB_BROWSER_WEBHOOK_SECRET: z.string().default(''),
 
   // ATS (Applicant Tracking System) connector — public job board APIs
   ATS_ENABLED: booleanString.default('false'),
@@ -481,11 +482,11 @@ export interface RssConfig {
   feeds: RssFeedConfigEntry[];
   pollIntervalMs: number;
 }
-
 export interface FbBrowserConfig {
   enabled: boolean;
   crawlerBaseUrl: string;
   crawlIntervalMs: number;
+  webhookSecret: string;
 }
 
 export interface AtsCompany {
@@ -953,10 +954,17 @@ export function parseConfig(input: Record<string, string | undefined>): ParsedCo
     pollIntervalMs: env.RSS_POLL_INTERVAL_MS,
   };
 
+  if (env.FB_BROWSER_ENABLED && env.FB_BROWSER_WEBHOOK_SECRET.length < 16) {
+    throw new ConfigError(
+      'CONFIG_INVALID',
+      'FB_BROWSER_WEBHOOK_SECRET must be at least 16 characters when FB_BROWSER_ENABLED=true',
+    );
+  }
   const fbBrowser: FbBrowserConfig = {
     enabled: env.FB_BROWSER_ENABLED,
     crawlerBaseUrl: env.FB_BROWSER_CRAWLER_BASE_URL,
     crawlIntervalMs: env.FB_BROWSER_CRAWL_INTERVAL_MS,
+    webhookSecret: env.FB_BROWSER_WEBHOOK_SECRET,
   };
 
   // ATS connector — public job board APIs (Greenhouse, Lever, Ashby).
@@ -1259,6 +1267,7 @@ export const SECRET_ENV_NAMES: readonly string[] = [
   'DISCORD_BOT_TOKEN',
   'DISCORD_ALLOWED_GUILDS_JSON',
   'ENRICHMENT_API_KEY',
+  'FB_BROWSER_WEBHOOK_SECRET',
   'DATABASE_URL',
   'VALKEY_URL',
   'ATS_COMPANIES_JSON',

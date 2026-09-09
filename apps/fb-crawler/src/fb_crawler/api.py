@@ -71,9 +71,11 @@ async def health() -> HealthResponse:
 
     uptime = (datetime.now() - _crawler_state.get("started_at", datetime.now())).total_seconds()
 
+    crawler_state = _crawler_state.get("state", "IDLE")
+    degraded_states = {"ERROR", "AUTH_REQUIRED", "STOPPED", "DEGRADED"}
     return HealthResponse(
-        status="ok" if _crawler_state.get("state") != "ERROR" else "degraded",
-        crawler_state=_crawler_state.get("state", "IDLE"),
+        status="degraded" if crawler_state in degraded_states else "ok",
+        crawler_state=crawler_state,
         last_crawl_at=_crawler_state.get("last_crawl_at"),
         groups_active=len(enabled_groups),
         groups_total=len(groups),
@@ -84,10 +86,7 @@ async def health() -> HealthResponse:
 
 @router.post("/crawl", response_model=CrawlTriggerResponse)
 async def trigger_crawl() -> CrawlTriggerResponse:
-    """Manually trigger a crawl round.
-
-    If a crawl is already in progress, returns 409.
-    """
+    """Manually trigger a crawl round."""
     current_state = _crawler_state.get("state", "IDLE")
     if current_state == "CRAWLING":
         raise HTTPException(status_code=409, detail="Crawl already in progress")
@@ -95,15 +94,22 @@ async def trigger_crawl() -> CrawlTriggerResponse:
     crawler = _crawler_state.get("crawler_instance")
     if crawler is None:
         raise HTTPException(status_code=503, detail="Crawler not initialized")
+    if not _crawler_state.get("session_valid", False):
+        raise HTTPException(status_code=503, detail="Facebook session requires login")
 
     groups = _crawler_state.get("groups", [])
     enabled_groups = [g for g in groups if g.get("enabled", True)]
-
     crawl_id = f"crawl_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    _crawler_state["state"] = "CRAWLING"
 
-    # Start crawl in background
-    asyncio.create_task(crawler.run_crawl_round())
+    async def run_and_restore_state() -> None:
+        try:
+            await crawler.run_crawl_round()
+        finally:
+            if _crawler_state.get("state") == "CRAWLING":
+                _crawler_state["state"] = "RUNNING"
 
+    asyncio.create_task(run_and_restore_state())
     return CrawlTriggerResponse(
         message="Crawl triggered",
         crawl_id=crawl_id,

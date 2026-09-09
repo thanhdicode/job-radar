@@ -64,6 +64,7 @@ const MOCK_LEADS: LeadsResponse = {
       first_detected_at: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
       alerted_at: new Date(Date.now() - 3 * 60 * 1000 + 120).toISOString(),
       saved: false,
+      viewed_at: null,
       created_at: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
     },
     {
@@ -77,6 +78,7 @@ const MOCK_LEADS: LeadsResponse = {
       first_detected_at: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
       alerted_at: new Date(Date.now() - 15 * 60 * 1000 + 95).toISOString(),
       saved: true,
+      viewed_at: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
       created_at: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
     },
     {
@@ -90,6 +92,7 @@ const MOCK_LEADS: LeadsResponse = {
       first_detected_at: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
       alerted_at: new Date(Date.now() - 42 * 60 * 1000 + 80).toISOString(),
       saved: false,
+      viewed_at: null,
       created_at: new Date(Date.now() - 42 * 60 * 1000).toISOString(),
     },
     {
@@ -103,6 +106,7 @@ const MOCK_LEADS: LeadsResponse = {
       first_detected_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
       alerted_at: new Date(Date.now() - 2 * 3600 * 1000 + 110).toISOString(),
       saved: true,
+      viewed_at: new Date(Date.now() - 1 * 3600 * 1000).toISOString(),
       created_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
     },
     {
@@ -116,6 +120,7 @@ const MOCK_LEADS: LeadsResponse = {
       first_detected_at: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
       alerted_at: null,
       saved: false,
+      viewed_at: null,
       created_at: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
     },
   ],
@@ -249,6 +254,8 @@ export const api = {
   },
 
   leadDetail: (id: string) => request<LeadDetailResponse>(`/api/leads/${encodeURIComponent(id)}`),
+  markLeadViewed: (id: string) =>
+    request<{ ok: boolean; viewedAt: string }>(`/api/leads/${encodeURIComponent(id)}/viewed`, { method: 'POST' }),
 
   sources: () => request<SourcesResponse>('/api/sources'),
 

@@ -1,6 +1,6 @@
 export { FbBrowserConnector } from './fb-browser-connector.js';
 export type { FbBrowserConnectorConfig, FbBrowserConnectorDeps, IngestResult } from './fb-browser-connector.js';
-export { mapFbPost, FB_BROWSER_PARSER_VERSION, FB_BROWSER_CONNECTOR_TYPE } from './fb-browser-mapper.js';
+export { mapFbPost, canonicalizeFacebookPostUrl, FB_BROWSER_PARSER_VERSION, FB_BROWSER_CONNECTOR_TYPE } from './fb-browser-mapper.js';
 export type { MapFbPostOptions } from './fb-browser-mapper.js';
 export {
   webhookPayloadSchema,

@@ -35,6 +35,12 @@ TEST_KEYWORDS = {
         "vi": ["vnd", "trieu"],
         "en": ["usd", "$"],
     },
+    "job_seeker": {
+        "vi": ["tim viec", "can viec"],
+        "en": ["looking for work", "looking for a job"],
+    },
+    "provider_offer": {"vi": ["nhan lam", "nhan code"], "en": ["hire me"]},
+    "demand_context": {"vi": ["can", "tim", "ai nhan"], "en": ["need", "looking"]},
     "hard_negatives": {
         "vi": ["khoa hoc", "dao tao"],
         "en": ["course", "tutorial", "bootcamp"],
@@ -122,6 +128,27 @@ class TestServiceSkillWithSupporting:
         assert result is not None
 
 
+class TestDirection:
+    def test_provider_self_promotion_does_not_match(self, matcher: KeywordMatcher) -> None:
+        post = _make_post("Nhận làm web WordPress, chuyên Python, giá mềm, ib báo giá")
+        assert matcher.match(post) is None
+
+    def test_customer_request_matches_when_provider_terms_are_quoted(self, matcher: KeywordMatcher) -> None:
+        post = _make_post("Cần người làm web, ai nhận làm thì ib báo giá giúp mình")
+        result = matcher.match(post)
+        assert result is not None
+        assert any(keyword.category == "buyer_intent" for keyword in result.matched_keywords)
+    def test_clean_provider_offer_does_not_match_without_hard_negative(self, matcher: KeywordMatcher) -> None:
+        post = _make_post("Nhận làm web WordPress, inbox báo giá")
+        assert matcher.match(post) is None
+
+
+    def test_job_seeker_does_not_match_service_and_contact(self, matcher: KeywordMatcher) -> None:
+        post = _make_post("Mình tìm việc frontend, có React và Python, ai cần thì inbox")
+        assert matcher.match(post) is None
+
+
+
 class TestEmptyAndEdgeCases:
     def test_empty_text_returns_none(self, matcher: KeywordMatcher) -> None:
         post = _make_post("")
@@ -141,3 +168,68 @@ class TestEmptyAndEdgeCases:
         result = matcher.match(post)
         assert result is not None
         assert result.buyer_intent_score <= 100
+
+
+class TestDiacriticKeywords:
+    """Regression: patterns must be compiled from the *normalized* keyword.
+
+    match() searches _normalize_text(post.text), which is accent-folded, so a
+    pattern built from the raw accented keyword can never match. The fixtures
+    in TEST_KEYWORDS above are all pre-folded ASCII, which is why this class
+    exists: it feeds the matcher keywords the way keywords.yaml actually
+    writes them.
+    """
+
+    ACCENTED_KEYWORDS = {
+        "buyer_intent": {
+            "vi": ["tuyển dev", "cần người code", "tuyển lập trình viên"],
+            "en": [],
+        },
+    }
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Shop mình tuyển dev PHP làm website bán hàng, inbox nhé",
+            "Cần người code cái tool crawl data, trả phí đầy đủ",
+            "Tuyển lập trình viên fullstack cho dự án 3 tháng",
+        ],
+    )
+    def test_accented_keyword_matches_accented_post(self, text: str) -> None:
+        matcher = KeywordMatcher(self.ACCENTED_KEYWORDS)
+        result = matcher.match(_make_post(text))
+        assert result is not None, f"accented buyer-intent keyword failed to match: {text!r}"
+
+    def test_every_shipped_keyword_matches_its_own_normalized_form(self) -> None:
+        """Guard the real keywords.yaml against pattern/text normalization drift.
+
+        Every compiled pattern must at minimum match the normalized form of the
+        keyword it was built from. Anything that fails this is dead weight that
+        can never fire on a real post.
+        """
+        import yaml
+
+        config_path = Path(__file__).parent.parent / "config" / "keywords.yaml"
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        matcher = KeywordMatcher(config)
+
+        dead: list[str] = []
+        for category in (
+            "buyer_intent",
+            "service_skills",
+            "transaction_contact",
+            "urgency",
+            "budget",
+            "job_seeker",
+            "provider_offer",
+            "demand_context",
+            "hard_negatives",
+        ):
+            for locale, entries in getattr(matcher, category).items():
+                for keyword, pattern in entries:
+                    if not pattern.search(keyword):
+                        dead.append(f"{category}.{locale}: {keyword!r}")
+
+        assert not dead, "keywords whose pattern cannot match their own normalized form: " + repr(
+            dead
+        )

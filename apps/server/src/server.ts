@@ -236,6 +236,7 @@ async function main(): Promise<void> {
     ...(bridgeRouteContext ? { bridgeRouteContext } : {}),
     ...(dashboardApiContext ? { dashboardApiContext } : {}),
     ...(enrichmentService ? { enrichmentService } : {}),
+    ...(fbBrowserConnector ? { fbBrowserConnector, fbBrowserWebhookSecret: config.fbBrowser.webhookSecret } : {}),
     ...(atsRuntime ? { atsConnector: atsRuntime.healthProvider } : {}),
     feedbackService,
   };

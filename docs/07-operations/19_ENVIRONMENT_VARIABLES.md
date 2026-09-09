@@ -287,10 +287,12 @@ RSS_POLL_INTERVAL_MS=300000
 FB_BROWSER_ENABLED=false
 FB_BROWSER_CRAWLER_BASE_URL=http://localhost:8100
 FB_BROWSER_CRAWL_INTERVAL_MS=900000
+FB_BROWSER_WEBHOOK_SECRET=            # shared with crawler FB_WEBHOOK_SECRET; openssl rand -hex 32
 ```
 
 - `FB_BROWSER_CRAWLER_BASE_URL` — base URL of the Playwright crawler sidecar.
 - `FB_BROWSER_CRAWL_INTERVAL_MS` — crawl cadence.
+- `FB_BROWSER_WEBHOOK_SECRET` — required when `FB_BROWSER_ENABLED=true`; authenticates crawler-to-server POSTs.
 
 ## ATS
 

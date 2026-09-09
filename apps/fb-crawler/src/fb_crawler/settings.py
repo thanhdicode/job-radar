@@ -17,6 +17,8 @@ class CrawlerSettings(BaseModel):
     max_concurrent_polls: int = 10
     # Max posts to fetch per poll
     max_posts_per_group: int = 20
+    # Max age of posts to process (older posts skipped)
+    max_posts_age_hours: int = 48
     # Minimum group members for auto-discovery
     min_group_members: int = 10000
     # Max groups to monitor
@@ -30,6 +32,7 @@ class CrawlerSettings(BaseModel):
     timezone: str = "America/New_York"
     session_file: str = "data/sessions/fb_session.json"
     webhook_url: str = "http://localhost:3000/api/internal/fb-event"
+    webhook_secret: str = ""
     webhook_timeout_seconds: int = 10
     webhook_max_retries: int = 3
 
@@ -93,6 +96,10 @@ def load_settings(config_dir: str | None = None) -> Settings:
     webhook_url = os.environ.get("FB_WEBHOOK_URL", "")
     if webhook_url:
         settings.crawler.webhook_url = webhook_url
+
+    webhook_secret = os.environ.get("FB_WEBHOOK_SECRET", "")
+    if webhook_secret:
+        settings.crawler.webhook_secret = webhook_secret
 
     session_file = os.environ.get("FB_SESSION_PATH", "")
     if session_file:

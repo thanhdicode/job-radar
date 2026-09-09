@@ -53,13 +53,12 @@ export interface LeadRow {
   first_published_at: string | null;
   first_detected_at: string | null;
   alerted_at: string | null;
+  viewed_at: string | null;
   saved: boolean | null;
   created_at: string | null;
   /** Deep link to the ORIGINAL post (latest observation that has one). */
   canonical_url?: string | null;
-  /** Boards this job was seen on, e.g. ['jobboard','rss']. */
   sources?: string[] | null;
-  /** Cross-source dedup key presence implies merged lead. */
   dedup_key?: string | null;
   source_refs?: Array<{ c: string; u: string; t: string }> | null;
 }
@@ -124,6 +123,7 @@ export interface OpportunityDetail {
   first_published_at: string | null;
   first_detected_at: string | null;
   alerted_at: string | null;
+  viewed_at: string | null;
   saved: boolean | null;
   created_at: string | null;
   [key: string]: unknown;

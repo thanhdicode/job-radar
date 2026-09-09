@@ -17,6 +17,12 @@ coverage/
 *.pem
 *.key
 
+# local auth/session scratch — credential-bearing, never commit
+cookies.txt
+*.cookies.txt
+%TEMP%*
+.tmp-*.json
+
 # logs/runtime
 logs/
 *.log
@@ -50,6 +56,7 @@ ngrok.zip
 
 # fb-crawler debug artifacts & runtime session data
 apps/fb-crawler/debug_*
+apps/fb-crawler/_diag_*
 apps/fb-crawler/data/sessions/
 apps/fb-crawler/.pytest_cache/
 apps/fb-crawler/*.html
@@ -70,3 +77,6 @@ apps/fb-crawler/*.html
 .serena/
 .kimi-code/
 agent/
+.agents/
+.claude/
+skills-lock.json

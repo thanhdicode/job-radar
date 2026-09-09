@@ -2,13 +2,15 @@
 
 crawler:
   # Realtime polling interval (seconds between polls per group)
-  poll_interval_seconds: 300
+  poll_interval_seconds: 180
 
-  # Max concurrent group pollers (10 groups polled simultaneously)
+  # Max concurrent group pollers
   max_concurrent_polls: 10
-
-  # Max posts to fetch per poll request
+  # Max posts to fetch per poll
   max_posts_per_group: 20
+  # Only process posts first seen within this age window
+  max_posts_age_hours: 24
+
 
   # Minimum group members for auto-discovery
   min_group_members: 10000

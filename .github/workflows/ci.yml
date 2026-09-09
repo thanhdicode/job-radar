@@ -158,7 +158,7 @@ jobs:
 
   # Dependabot auto-approval (no job needed - just config below)
 
- workflows:
+  # workflows:
   # Lint + TypeCheck runs on every PR
   # Tests runs on every PR
   # Build checks that the project compiles

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mapFbPost, FB_BROWSER_CONNECTOR_TYPE, FB_BROWSER_PARSER_VERSION } from './fb-browser-mapper.js';
+import { mapFbPost, canonicalizeFacebookPostUrl, FB_BROWSER_CONNECTOR_TYPE, FB_BROWSER_PARSER_VERSION } from './fb-browser-mapper.js';
 import type { MatchedJobData } from './fb-browser-schemas.js';
 
 function makeMatchedJob(overrides: Partial<MatchedJobData> = {}): MatchedJobData {
@@ -159,5 +159,11 @@ describe('mapFbPost', () => {
 
     expect(event.community?.name).toBeUndefined();
     expect(event.community?.platformId).toBe('test_group');
+  });
+
+  it('removes Facebook tracking query parameters from source links', () => {
+    expect(canonicalizeFacebookPostUrl('https://www.facebook.com/groups/g/posts/123/?__cft__=token#comment')).toBe(
+      'https://www.facebook.com/groups/g/posts/123/',
+    );
   });
 });

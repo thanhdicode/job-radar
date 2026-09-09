@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Full product rename Job Radar → **OpenJob**: workspace packages
   `@openjob/*`, compose project/volumes, Prometheus metrics + alert names,
   Grafana dashboard, session cookie, X rule namespace, docs entry points.
-  Dev compose credentials are now `openjob`/`openjob_dev` (fresh volumes;
-  old `openjob_*` volumes are orphaned and can be pruned).
+  Dev compose credentials are now `openjob`/`openjob_dev`, backed by fresh
+  volumes. The pre-rebrand `job-radar_*` volumes are the orphaned ones; the
+  `openjob_*` volumes declared in `compose.yaml` are live — do not prune those.
 - README rewritten (EN + VI) around the verified benchmark table; new
   STATUS.md gives an honest capability snapshot.
 

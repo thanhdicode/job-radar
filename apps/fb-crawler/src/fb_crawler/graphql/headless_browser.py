@@ -88,9 +88,28 @@ class HeadlessBrowserPoller:
 
         logger.info("headless_browser_started", headless=self.headless)
 
+    async def save_session(self) -> bool:
+        """Write the context's current cookies back to the session file.
+
+        Facebook rotates session cookies (xs, fr, datr) while the account
+        browses. The context holds the refreshed values in memory only, so
+        without writing them back the file stays frozen at login time and
+        decays until Facebook rejects it — forcing a manual re-login.
+        """
+        if not self._context:
+            return False
+        try:
+            await self._context.storage_state(path=self.session_file)
+            logger.info("session_state_saved", path=self.session_file)
+            return True
+        except Exception as exc:
+            logger.warning("session_state_save_failed", error=str(exc))
+            return False
+
     async def stop(self) -> None:
-        """Close browser."""
+        """Close browser, persisting the refreshed session first."""
         if self._context:
+            await self.save_session()
             await self._context.close()
             self._context = None
         if self._browser:
@@ -102,24 +121,36 @@ class HeadlessBrowserPoller:
         logger.info("headless_browser_stopped")
 
     async def is_session_valid(self) -> bool:
-        """Check if session is still valid by navigating to Facebook."""
+        """Check if session is still valid by navigating to Facebook.
+
+        Signals checked in order (cheapest first):
+        1. c_user cookie — Facebook only sets this when authenticated.
+        2. Login redirect on the root page.
+        3. Logged-out landing markers ("Tạo tài khoản mới",
+           "Dùng trang cá nhân khác") shown instead of the feed.
+        """
         if not self._context:
             return False
         page = await self._context.new_page()
         try:
+            cookies = await self._context.cookies("https://www.facebook.com")
+            has_c_user = any(c["name"] == "c_user" for c in cookies)
             await page.goto("https://www.facebook.com/", wait_until="domcontentloaded", timeout=30000)
             await asyncio.sleep(3)
             url = page.url
-            # If redirected to login, session is invalid
             if "login" in url:
+                logger.warning("session_invalid_login_redirect")
                 return False
-            # Check for login form
+            if not has_c_user:
+                logger.warning("session_invalid_no_c_user_cookie")
+                return False
             login_form = await page.query_selector('input[name="email"]')
             if login_form:
+                logger.warning("session_invalid_login_form_detected")
                 return False
-            # Check body text for login indicators
-            body_text = await page.evaluate("() => document.body?.innerText?.substring(0, 200) || ''")
-            if "Đăng nhập" in body_text and "email" in body_text.lower():
+            body_text = await page.evaluate("() => document.body?.innerText?.substring(0, 300) || ''")
+            if "Tạo tài khoản mới" in body_text or "Dùng trang cá nhân khác" in body_text:
+                logger.warning("session_invalid_logged_out_landing")
                 return False
             return True
         except Exception as exc:
@@ -176,7 +207,7 @@ class HeadlessBrowserPoller:
 
         except Exception as exc:
             logger.warning("headless_fetch_error", group_id=group_id, error=str(exc))
-            return []
+            raise RuntimeError(f"Facebook fetch failed for group {group_id}") from exc
         finally:
             await page.close()
 
@@ -186,83 +217,119 @@ class HeadlessBrowserPoller:
         (group_id) => {
             const posts = [];
             const seenIds = new Set();
-            
-            // Facebook posts are in [role="article"] elements
             const articles = document.querySelectorAll('[role="article"]');
-            
-            for (const article of articles) {
+
+            for (let articleIndex = 0; articleIndex < articles.length; articleIndex++) {
+                const article = articles[articleIndex];
                 try {
                     // Skip non-post articles (ads, suggestions)
                     if (article.textContent?.includes('Được tài trợ') || 
                         article.textContent?.includes('Sponsored')) continue;
                     
-                    // Extract all text content from the article
-                    // Facebook uses div[dir="auto"] and span[dir="auto"] for post text
-                    let text = '';
+                    // Post body extraction: collect text AFTER "Theo dõi"/"Follow"
+                    // (the first actionable UI label after the metadata header).
+                    // Facebook DOM structure is:
+                    //   [author name] [time] [Theo dõi] [BODY TEXT] [action buttons]
                     const textEls = article.querySelectorAll('div[dir="auto"], span[dir="auto"]');
                     const textParts = [];
+                    const actionLabels = ['Theo dõi','Follow','Trả lời','Reply','Chia sẻ','Share',
+                      'Bình luận','Comment','Thích','Like','Viết bình luận',
+                      'Write a comment','Tất cả cảm xúc','All reactions'];
+                    let collecting = false;
                     for (const el of textEls) {
                         const t = el.textContent?.trim();
-                        if (t && t.length > 3 && !textParts.includes(t)) {
-                            textParts.push(t);
+                        if (!t || t.length < 2) continue;
+                        if (!collecting) {
+                            if (t === 'Theo dõi' || t === 'Follow') collecting = true;
+                            continue;
                         }
+                        if (actionLabels.includes(t)) break;
+                        if (!textParts.includes(t)) textParts.push(t);
                     }
-                    text = textParts.join('\\n');
+                    let text = textParts.join('\\n');
                     if (!text || text.length < 10) continue;
-                    
-                    // Skip UI text only (buttons, labels)
                     if (text.length < 20 && !text.match(/[a-zA-ZÀ-ỹ]{10,}/)) continue;
-                    
-                    // Extract post URL
+
+                    // Extract post URL. The timestamp link has the canonical post href.
+                    // Strip query params to get a clean canonical URL.
+                    const timeLink = article.querySelector('a[href*="/posts/"]');
                     let postUrl = '';
-                    const links = article.querySelectorAll('a[href*="/posts/"], a[href*="/permalink/"], a[href*="story_fbid="]');
-                    for (const link of links) {
-                        postUrl = link.href;
-                        break;
-                    }
-                    
-                    // Extract post ID from URL
                     let postId = '';
-                    if (postUrl) {
-                        let match = postUrl.match(/\\/posts\\/([^/?]+)/);
-                        if (match) postId = match[1];
+                    let timestamp = null;
+                    if (timeLink) {
+                        const raw = timeLink.href;
+                        // Strip query string for canonical URL
+                        const qIdx = raw.indexOf('?');
+                        postUrl = qIdx > 0 ? raw.substring(0, qIdx) : raw;
+                        // Extract post ID from URL path
+                        let m = postUrl.match(/\/posts\/([^/]+)/);
+                        if (m) postId = m[1];
                         if (!postId) {
-                            match = postUrl.match(/story_fbid=([^&]+)/);
-                            if (match) postId = match[1];
+                            m = raw.match(/story_fbid=([^&]+)/);
+                            if (m) postId = m[1];
                         }
                         if (!postId) {
-                            match = postUrl.match(/\\/permalink\\/([^/?]+)/);
-                            if (match) postId = match[1];
+                            m = postUrl.match(/\/permalink\/([^/]+)/);
+                            if (m) postId = m[1];
+                        }
+                        // Parse aria-label for timestamp (Vietnamese locale + English)
+                        // "Chủ Nhật, 6 Tháng 9, 2026 lúc 00:24" or "Sunday, September 6, 2026 at 12:24 AM"
+                        const label = timeLink.getAttribute('aria-label');
+                        if (label) {
+                            // Try Vietnamese: "lúc" separator
+                            const viMatch = label.match(/(\d{1,2})\s+Tháng\s+(\d{1,2}),\s+(\d{4})\s+lúc\s+(\d{1,2}):(\d{2})/);
+                            if (viMatch) {
+                                // Vietnamese format: "6 Tháng 9, 2026" → day=6, month=9
+                                const day = parseInt(viMatch[1]), month = parseInt(viMatch[2]), year = parseInt(viMatch[3]);
+                                const hour = parseInt(viMatch[4]), min = parseInt(viMatch[5]);
+                                timestamp = new Date(year, month - 1, day, hour, min).getTime() / 1000;
+                            }
+                            // Try English: "at" separator
+                            if (!timestamp) {
+                                const enMatch = label.match(/(\w+)\s+(\d{1,2}),\s+(\d{4})\s+at\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+                                if (enMatch) {
+                                    const monthNames = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+                                    const mo = monthNames.indexOf(enMatch[1].toLowerCase());
+                                    if (mo >= 0) {
+                                        const day = parseInt(enMatch[2]), year = parseInt(enMatch[3]);
+                                        let hour = parseInt(enMatch[4]), min = parseInt(enMatch[5]);
+                                        if (enMatch[6].toUpperCase() === 'PM' && hour < 12) hour += 12;
+                                        if (enMatch[6].toUpperCase() === 'AM' && hour === 12) hour = 0;
+                                        timestamp = new Date(year, mo, day, hour, min).getTime() / 1000;
+                                    }
+                                }
+                            }
                         }
                     }
-                    
-                    // Fallback: try data-ft attribute
-                    if (!postId) {
-                        const ftEl = article.querySelector('[data-ft]');
-                        if (ftEl) {
-                            try {
-                                const ft = JSON.parse(ftEl.getAttribute('data-ft') || '{}');
-                                if (ft.mf_story_key) postId = ft.mf_story_key;
-                            } catch (e) {}
-                        }
-                    }
-                    
-                    // Fallback: use article index + text hash
+                    // Fallback: generate a group-scoped synthetic ID. It is not
+                    // a clickable URL, but cannot collide across groups.
                     if (!postId) {
                         const hash = text.substring(0, 50).replace(/[^a-zA-Z0-9]/g, '').substring(0, 20);
-                        postId = 'dom_' + hash + '_' + text.length;
+                        postId = 'dom_' + group_id + '_' + hash + '_' + text.length;
                     }
-                    
+
+                    // Fallback: estimate timestamp from relative-time text
+                    if (!timestamp) {
+                        const relMatch = article.textContent?.match(/(\d+)\s*(giờ|phút|ngày|tuần|h|hr|hrs|min|mins|day|days|week|weeks)\s*(trước|ago)?/i);
+                        if (relMatch) {
+                            const num = parseInt(relMatch[1], 10);
+                            const unit = relMatch[2].toLowerCase();
+                            let seconds = num * 86400;
+                            if (unit.startsWith('gi') || unit.startsWith('h') || unit === 'hr' || unit === 'hrs') seconds = num * 3600;
+                            else if (unit.startsWith('ph') || unit.startsWith('min')) seconds = num * 60;
+                            else if (unit.startsWith('tu') || unit.startsWith('we')) seconds = num * 604800;
+                            timestamp = Math.floor(Date.now() / 1000) - seconds;
+                        }
+                    }
+
                     if (seenIds.has(postId)) continue;
                     seenIds.add(postId);
-                    
+
                     // Extract author
                     let authorName = '';
-                    // Try finding author name in links within the article
                     const authorLinks = article.querySelectorAll('a[role="link"]');
                     for (const link of authorLinks) {
                         const linkText = link.textContent?.trim();
-                        // Author names are usually short and don't contain common UI words
                         if (linkText && linkText.length > 2 && linkText.length < 50 &&
                             !linkText.includes('Tham gia') && !linkText.includes('Chia sẻ') &&
                             !linkText.includes('Bình luận') && !linkText.includes('Thích') &&
@@ -274,43 +341,23 @@ class HeadlessBrowserPoller:
                             break;
                         }
                     }
-                    
-                    // Extract timestamp
-                    let timestamp = null;
-                    const timeEls = article.querySelectorAll('abbr[data-utime], time, a[href*="/posts/"] span[id]');
-                    for (const timeEl of timeEls) {
-                        const utime = timeEl.getAttribute?.('data-utime');
-                        if (utime) {
-                            timestamp = parseInt(utime);
-                            break;
-                        }
-                        const datetime = timeEl.getAttribute?.('datetime') || timeEl.getAttribute?.('title');
-                        if (datetime && datetime.match(/\\d{4}-\\d{2}-\\d{2}/)) {
-                            timestamp = datetime;
-                            break;
-                        }
-                    }
-                    
+
                     // Extract images
                     const images = [];
                     const imgEls = article.querySelectorAll('img');
                     for (const img of imgEls) {
                         const src = img.src || '';
-                        if (src.includes('scontent') && !src.includes('emoji') && 
+                        if (src.includes('scontent') && !src.includes('emoji') &&
                             !src.includes('profile') && img.width > 50) {
                             images.push(src);
                         }
                     }
-                    
-                    if (!postUrl) {
-                        postUrl = 'https://www.facebook.com/groups/' + group_id + '/posts/' + postId;
-                    }
-                    
+
                     posts.push({
                         post_id: postId,
                         group_id: group_id,
                         text: text.substring(0, 16384),
-                        post_url: postUrl,
+                        post_url: postUrl || null,
                         author_name: authorName || null,
                         timestamp: timestamp,
                         images: images.slice(0, 5),
@@ -326,7 +373,7 @@ class HeadlessBrowserPoller:
             raw_posts = await page.evaluate(js_script, group_id)
         except Exception as exc:
             logger.warning("dom_extract_error", group_id=group_id, error=str(exc))
-            return []
+            raise RuntimeError(f"DOM extraction failed for group {group_id}") from exc
 
         posts: list[FbPost] = []
         from datetime import datetime, timezone

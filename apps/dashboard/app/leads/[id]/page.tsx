@@ -10,9 +10,9 @@ import { RelativeTime } from '@/components/RelativeTime';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { api, ApiRequestError } from '@/lib/api';
-import { escapeHtml, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import type { LeadDetailResponse } from '@/lib/types';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Eye, CheckCircle2 } from 'lucide-react';
 
 const BAND_VARIANT: Record<string, 'critical' | 'hot' | 'review' | 'store'> = {
   CRITICAL: 'critical',
@@ -36,13 +36,14 @@ function LeadDetailContent() {
   const [data, setData] = useState<LeadDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  const [viewedAt, setViewedAt] = useState<string | null>(null);
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await api.leadDetail(id);
       setData(res);
+      setViewedAt(res.opportunity.viewed_at ?? null);
     } catch (err) {
       setError(
         err instanceof ApiRequestError
@@ -59,6 +60,14 @@ function LeadDetailContent() {
   useEffect(() => {
     void load();
   }, [load]);
+  const primaryObservation = data?.observations.find((obs) => obs.source_url) ?? data?.observations[0];
+  const sourceUrl = primaryObservation?.source_url ?? null;
+  const markViewed = useCallback(() => {
+    if (viewedAt) return;
+    const now = new Date().toISOString();
+    setViewedAt(now);
+    void api.markLeadViewed(id).catch(() => setViewedAt(null));
+  }, [id, viewedAt]);
 
   const opp = data?.opportunity;
 
@@ -76,45 +85,52 @@ function LeadDetailContent() {
           <>
             <div className="bg-bg-surface rounded-card border border-border p-6 mb-5">
               <div className="flex items-center gap-2 mb-4 flex-wrap">
-                <Badge variant={BAND_VARIANT[opp.current_band] ?? 'neutral'}>
-                  {opp.current_band}
-                </Badge>
+                <Badge variant={BAND_VARIANT[opp.current_band] ?? 'neutral'}>{opp.current_band}</Badge>
                 <Badge variant="neutral">{opp.status}</Badge>
                 {opp.saved && <Badge variant="success">Saved</Badge>}
+                {viewedAt ? (
+                  <Badge variant="success"><CheckCircle2 className="mr-1 h-3 w-3" />Viewed</Badge>
+                ) : (
+                  <Badge variant="warning"><Eye className="mr-1 h-3 w-3" />Unread</Badge>
+                )}
                 <span className="ml-auto text-fg-muted text-xs">
                   Fast score: <span className="font-mono text-fg-primary tabular-nums">{formatNumber(opp.current_fast_score)}</span>
                 </span>
               </div>
 
-              {opp.title && <h3 className="text-sm font-semibold text-fg-primary mb-3">{opp.title}</h3>}
+              <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div className="rounded-ui border border-border bg-bg-base p-3">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-fg-muted">What is requested</span>
+                  <span className="mt-1 block text-sm font-semibold text-fg-primary">{opp.title || 'Development work / project request'}</span>
+                </div>
+                <div className="rounded-ui border border-border bg-bg-base p-3">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-fg-muted">Who is needed</span>
+                  <span className="mt-1 block text-sm font-semibold text-fg-primary">{primaryObservation?.author_name || 'Post author / hiring contact'}</span>
+                </div>
+                <div className="rounded-ui border border-border bg-bg-base p-3">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-fg-muted">Where / source</span>
+                  <span className="mt-1 block truncate text-sm font-semibold text-fg-primary">{primaryObservation?.community_json && typeof primaryObservation.community_json === 'object' ? String((primaryObservation.community_json as { platformId?: unknown }).platformId ?? 'Facebook group') : 'Facebook group'}</span>
+                </div>
+              </div>
 
-              {opp.canonical_text ? (
-                <p className="text-fg-secondary text-sm whitespace-pre-wrap leading-relaxed">
-                  {opp.canonical_text}
-                </p>
-              ) : (
-                <p className="text-fg-muted text-sm">No canonical text available.</p>
-              )}
+              {opp.title && <h3 className="mb-3 text-sm font-semibold text-fg-primary">{opp.title}</h3>}
+              {opp.canonical_text ? <p className="text-fg-secondary text-sm whitespace-pre-wrap leading-relaxed">{opp.canonical_text}</p> : <p className="text-fg-muted text-sm">No canonical text available.</p>}
+
+              {sourceUrl ? (
+                <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                  <a href={sourceUrl} target="_blank" rel="noopener noreferrer nofollow" onClick={markViewed} aria-label="Open the original Facebook post" className="inline-flex min-h-10 items-center gap-2 rounded-ui bg-accent px-4 py-2 text-xs font-mono font-semibold text-bg-base hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-accent">
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Open original Facebook post
+                  </a>
+                  <span className="text-[11px] text-fg-muted">Exact post permalink. Clicking marks this lead viewed.</span>
+                </div>
+              ) : null}
 
               <div className="mt-5 pt-4 border-t border-border grid grid-cols-2 gap-4 text-xs">
-                <div>
-                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">ID</span>
-                  <span className="font-mono text-fg-secondary">{opp.id}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">First published</span>
-                  <span className="font-mono text-fg-secondary"><RelativeTime value={opp.first_published_at} /></span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">First detected</span>
-                  <span className="font-mono text-fg-secondary"><RelativeTime value={opp.first_detected_at} /></span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">Alerted at</span>
-                  <span className="font-mono text-fg-secondary">
-                    {opp.alerted_at ? <RelativeTime value={opp.alerted_at} /> : <span className="text-fg-faint">Not alerted</span>}
-                  </span>
-                </div>
+                <div><span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">ID</span><span className="font-mono text-fg-secondary break-all">{opp.id}</span></div>
+                <div><span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">First published</span><span className="font-mono text-fg-secondary"><RelativeTime value={opp.first_published_at} /></span></div>
+                <div><span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">First detected</span><span className="font-mono text-fg-secondary"><RelativeTime value={opp.first_detected_at} /></span></div>
+                <div><span className="text-[10px] font-mono text-fg-muted uppercase tracking-wider block mb-0.5">Viewed</span><span className="font-mono text-fg-secondary">{viewedAt ? <RelativeTime value={viewedAt} /> : <span className="text-fg-faint">Not viewed</span>}</span></div>
               </div>
             </div>
 

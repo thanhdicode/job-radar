@@ -68,6 +68,7 @@ class FbCrawler:
         # Notifier
         self.notifier = WebhookNotifier(
             webhook_url=settings.crawler.webhook_url,
+            webhook_secret=settings.crawler.webhook_secret,
             timeout_seconds=settings.crawler.webhook_timeout_seconds,
             max_retries=settings.crawler.webhook_max_retries,
         )

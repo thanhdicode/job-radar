@@ -39,6 +39,16 @@ def _normalize_text(text: str) -> str:
     text = re.sub(r"\s+", " ", text)
     return text
 
+def _keyword_pattern(kw: str) -> re.Pattern[str]:
+    """Compile a keyword into a match pattern.
+
+    Single-token alphanumeric keywords require word boundaries so short
+    terms cannot match inside unrelated words.
+    """
+    if " " not in kw and kw.isalnum():
+        return re.compile(rf"\b{re.escape(kw)}\b")
+    return re.compile(re.escape(kw))
+
 
 # Category scores (mirrors FastScore in MASTER_PLAN.md section 12)
 CATEGORY_SCORES: dict[str, int] = {
@@ -73,15 +83,24 @@ class KeywordMatcher:
         self.transaction_contact = self._load_category(keywords_config, "transaction_contact")
         self.urgency = self._load_category(keywords_config, "urgency")
         self.budget = self._load_category(keywords_config, "budget")
+        self.job_seeker = self._load_category(keywords_config, "job_seeker")
+        self.provider_offer = self._load_category(keywords_config, "provider_offer")
+        self.demand_context = self._load_category(keywords_config, "demand_context")
         self.hard_negatives = self._load_category(keywords_config, "hard_negatives")
 
-    def _load_category(self, config: dict[str, Any], category: str) -> dict[str, list[str]]:
-        """Load a keyword category, returning {locale: [normalized keywords]}."""
+    def _load_category(
+        self, config: dict[str, Any], category: str
+    ) -> dict[str, list[tuple[str, re.Pattern[str]]]]:
+        """Load a keyword category, returning {locale: [(keyword, compiled pattern)]}."""
         raw = config.get(category, {})
-        result: dict[str, list[str]] = {}
+        result: dict[str, list[tuple[str, re.Pattern[str]]]] = {}
         for locale in ("vi", "en"):
             keywords = raw.get(locale, [])
-            result[locale] = [_normalize_text(kw) for kw in keywords if kw]
+            # Patterns must be built from the normalized keyword: match() runs
+            # against _normalize_text(post.text), so a pattern compiled from the
+            # raw accented form can never match ("tuyển dev" vs "tuyen dev").
+            normalized = [_normalize_text(kw) for kw in keywords if kw]
+            result[locale] = [(kw, _keyword_pattern(kw)) for kw in normalized]
         return result
 
     def match(self, post: FbPost) -> MatchedJob | None:
@@ -97,12 +116,31 @@ class KeywordMatcher:
         if not text:
             return None
 
-        # Check hard negatives first
+        # A job-seeker post is never a buyer lead, even if it mentions a
+        # service and contact channel (for example, "tìm việc frontend, inbox").
         for locale in ("vi", "en"):
-            for kw in self.hard_negatives.get(locale, []):
-                if kw in text:
+            for _kw, pattern in self.job_seeker.get(locale, []):
+                if pattern.search(text):
                     return None
 
+        provider_offer = any(
+            pattern.search(text)
+            for locale in ("vi", "en")
+            for _kw, pattern in self.provider_offer.get(locale, [])
+        )
+        demand_context = any(
+            pattern.search(text)
+            for locale in ("vi", "en")
+            for _kw, pattern in self.demand_context.get(locale, [])
+        )
+        if provider_offer and not demand_context:
+            return None
+
+        # Check hard negatives first
+        for locale in ("vi", "en"):
+            for _kw, pattern in self.hard_negatives.get(locale, []):
+                if pattern.search(text):
+                    return None
         matched_keywords: list[MatchedKeyword] = []
         score = 0
 
@@ -110,8 +148,8 @@ class KeywordMatcher:
         has_buyer_intent = False
         buyer_intent_locale = "en"
         for locale in ("vi", "en"):
-            for kw in self.buyer_intent.get(locale, []):
-                if kw in text:
+            for kw, pattern in self.buyer_intent.get(locale, []):
+                if pattern.search(text):
                     matched_keywords.append(
                         MatchedKeyword(keyword=kw, category="buyer_intent", locale=locale)
                     )
@@ -128,8 +166,8 @@ class KeywordMatcher:
             has_service = False
             service_locale = "en"
             for locale in ("vi", "en"):
-                for kw in self.service_skills.get(locale, []):
-                    if kw in text:
+                for kw, pattern in self.service_skills.get(locale, []):
+                    if pattern.search(text):
                         has_service = True
                         service_locale = locale
                         matched_keywords.append(
@@ -150,8 +188,8 @@ class KeywordMatcher:
                 ("budget", self.budget),
             ]:
                 for locale in ("vi", "en"):
-                    for kw in category_kws.get(locale, []):
-                        if kw in text:
+                    for kw, pattern in category_kws.get(locale, []):
+                        if pattern.search(text):
                             matched_keywords.append(
                                 MatchedKeyword(
                                     keyword=kw,
@@ -178,8 +216,8 @@ class KeywordMatcher:
             ("budget", self.budget, "budget"),
         ]:
             for locale in ("vi", "en"):
-                for kw in category_kws.get(locale, []):
-                    if kw in text:
+                for kw, pattern in category_kws.get(locale, []):
+                    if pattern.search(text):
                         if not any(
                             mk.category == category_name and mk.keyword == kw
                             for mk in matched_keywords

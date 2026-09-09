@@ -13,6 +13,7 @@ const LEADS_QUERY_SCHEMA = z.object({
   status: z.string().trim().min(1).max(20).optional(),
   q: z.string().trim().min(1).max(200).optional(),
   sort: z.enum(['newest', 'score', 'band']).default('newest'),
+  hideStoreOnly: z.string().trim().optional().transform((v) => v !== 'false' && v !== '0'),
 });
 
 const UUID_ID_SCHEMA = z.object({ id: z.string().uuid() });
@@ -220,8 +221,8 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       // Notification stats
       const notifStats = await ctx.pool.query(
         `SELECT
-           COUNT(*) FILTER (WHERE status = 'SENT') as sent,
-           COUNT(*) FILTER (WHERE status = 'FAILED') as failed,
+           COUNT(*) FILTER (WHERE n.status = 'SENT') as sent,
+           COUNT(*) FILTER (WHERE n.status = 'FAILED') as failed,
            COUNT(*) as total
          FROM notifications n
          JOIN opportunities op ON n.opportunity_id = op.id
@@ -254,7 +255,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
         reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid query parameters' } });
         return;
       }
-      const { page, limit, band, source, status, q, sort } = parsedQuery.data;
+      const { page, limit, band, source, status, q, sort, hideStoreOnly } = parsedQuery.data;
       const offset = (page - 1) * limit;
 
       const conditions: string[] = ['workspace_id = $1'];
@@ -264,6 +265,12 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
       if (band) {
         conditions.push(`current_band = $${paramIdx++}`);
         params.push(band);
+      } else if (hideStoreOnly) {
+        conditions.push(`current_band <> 'STORE_ONLY'`);
+      }
+      if (source === 'facebook_browser') {
+        // Facebook feed is an operational realtime view, not a history view.
+        conditions.push(`first_detected_at > now() - interval '24 hours'`);
       }
       if (source) {
         conditions.push(`EXISTS (
@@ -301,7 +308,7 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
             : 'ORDER BY first_detected_at DESC';
       const dataRes = await ctx.pool.query(
         `SELECT id, status, current_fast_score, current_band, title, canonical_text,
-                first_published_at, first_detected_at, alerted_at, saved, created_at,
+                first_published_at, first_detected_at, alerted_at, viewed_at, saved, created_at,
                 dedup_key, source_refs,
                 (SELECT o.canonical_url FROM observations o
                   WHERE o.opportunity_id = opportunities.id AND o.canonical_url IS NOT NULL
@@ -323,8 +330,33 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
     }
   });
 
-  // --- Lead detail ---
+  app.post('/api/leads/:id/viewed', async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!requireAuth(req, reply, ctx)) return;
+    const parsedId = UUID_ID_SCHEMA.safeParse(req.params);
+    if (!parsedId.success) {
+      reply.code(400).send({ error: { code: 'VALIDATION_ERROR', message: 'Invalid lead id' } });
+      return;
+    }
+    try {
+      const viewed = await ctx.pool.query(
+        `UPDATE opportunities
+            SET viewed_at = COALESCE(viewed_at, now()), updated_at = now()
+          WHERE id = $1 AND workspace_id = $2
+          RETURNING viewed_at`,
+        [parsedId.data.id, ctx.workspaceId],
+      );
+      if (viewed.rows.length === 0) {
+        reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Not found' } });
+        return;
+      }
+      reply.code(200).send({ ok: true, viewedAt: viewed.rows[0].viewed_at });
+    } catch (err) {
+      ctx.logger.error({ err: err instanceof Error ? err.message : String(err) }, 'dashboard mark viewed error');
+      reply.code(500).send({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
+    }
+  });
 
+  // --- Lead detail ---
   app.get('/api/leads/:id', async (req: FastifyRequest, reply: FastifyReply) => {
     if (!requireAuth(req, reply, ctx)) return;
     try {
@@ -343,20 +375,39 @@ export function registerDashboardApiRoutes(app: FastifyInstance, ctx: DashboardA
         return;
       }
       const obsRes = await ctx.pool.query(
-        `SELECT * FROM observations WHERE opportunity_id = $1 ORDER BY connector_received_at DESC`,
+        `SELECT id, opportunity_id, connector_type, source_event_id,
+                canonical_url AS source_url, text_original AS raw_text,
+                text_normalized AS canonical_text, author_json, community_json,
+                source_published_at, connector_received_at, created_at
+         FROM observations
+         WHERE opportunity_id = $1
+         ORDER BY connector_received_at DESC`,
         [id],
       );
       const scoreRes = await ctx.pool.query(
-        `SELECT * FROM score_results WHERE observation_id IN (SELECT id FROM observations WHERE opportunity_id = $1) ORDER BY created_at DESC LIMIT 10`,
+        `SELECT id, observation_id, opportunity_id, kind, scoring_version,
+                relevance_score, freshness_score, total_score AS fast_score,
+                total_score, band, suppressed, detail_json AS components, created_at
+         FROM score_results
+         WHERE observation_id IN (SELECT id FROM observations WHERE opportunity_id = $1)
+         ORDER BY created_at DESC LIMIT 10`,
         [id],
       );
       const notifRes = await ctx.pool.query(
         `SELECT * FROM notifications WHERE opportunity_id = $1 ORDER BY created_at DESC`,
         [id],
       );
+      const observations = obsRes.rows.map((row) => {
+        const author = row.author_json && typeof row.author_json === 'object' ? row.author_json as Record<string, unknown> : null;
+        return {
+          ...row,
+          author_name: typeof author?.displayName === 'string' ? author.displayName : null,
+          author_handle: typeof author?.username === 'string' ? author.username : null,
+        };
+      });
       reply.code(200).send({
         opportunity: oppRes.rows[0],
-        observations: obsRes.rows,
+        observations,
         scores: scoreRes.rows,
         notifications: notifRes.rows,
       });

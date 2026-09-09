@@ -69,10 +69,11 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     registerDashboardApiRoutes(app, ctx.dashboardApiContext);
   }
 
-  if (ctx.fbBrowserConnector) {
+  if (ctx.fbBrowserConnector && ctx.fbBrowserWebhookSecret) {
     registerFbBrowserWebhookRoute(app, {
       connector: ctx.fbBrowserConnector,
       logger: ctx.logger,
+      webhookSecret: ctx.fbBrowserWebhookSecret,
     });
   }
 

@@ -90,23 +90,12 @@ export class FbBrowserConnector {
     for (const job of payload.posts) {
       const sourceEventId = `${job.post.group_id}:${job.post.post_id}`;
 
-      // Idempotency check — in-memory dedup for webhook retries
+      // Do not claim an event before durable processing succeeds. A failed
+      // item must be retryable when the crawler resends the batch.
       if (this.seenEventIds.has(sourceEventId)) {
         duplicates++;
         metrics.postsDuplicateTotal.labels(payload.source_id).inc();
         continue;
-      }
-
-      // Track seen IDs (bounded cache)
-      this.seenEventIds.add(sourceEventId);
-      if (this.seenEventIds.size > this.maxSeenCache) {
-        // Evict oldest entries (first ~1000)
-        const iter = this.seenEventIds.values();
-        for (let i = 0; i < 1000; i++) {
-          const val = iter.next();
-          if (val.done) break;
-          this.seenEventIds.delete(val.value);
-        }
       }
 
       try {
@@ -117,15 +106,14 @@ export class FbBrowserConnector {
 
         const result = await processOpportunity(rawEvent, processDeps);
 
-        if (result.outcome === 'CREATED_AND_ALERTED' || result.outcome === 'CREATED_NO_ALERT') {
-          ingested++;
-          metrics.postsIngestedTotal.labels(payload.source_id).inc();
-        } else if (result.outcome === 'DUPLICATE_OBSERVATION') {
-          duplicates++;
-          metrics.postsDuplicateTotal.labels(payload.source_id).inc();
-        } else {
-          suppressed++;
-          metrics.postsSuppressedTotal.labels(payload.source_id).inc();
+        this.seenEventIds.add(sourceEventId);
+        if (this.seenEventIds.size > this.maxSeenCache) {
+          const iter = this.seenEventIds.values();
+          for (let i = 0; i < 1000; i++) {
+            const val = iter.next();
+            if (val.done) break;
+            this.seenEventIds.delete(val.value);
+          }
         }
 
         logger.debug(
@@ -144,7 +132,11 @@ export class FbBrowserConnector {
       }
     }
 
-    this.recordSuccess(now);
+    if (errors > 0) {
+      this.recordError('INGEST_PARTIAL_FAILURE', now);
+    } else {
+      this.recordSuccess(now);
+    }
 
     logger.info(
       {

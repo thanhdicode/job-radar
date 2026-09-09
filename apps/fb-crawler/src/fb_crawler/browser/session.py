@@ -51,6 +51,8 @@ class SessionManager:
     async def is_logged_in(self, page: Page) -> bool:
         """Check if the current session is still authenticated on Facebook."""
         try:
+            cookies = await page.context.cookies("https://www.facebook.com")
+            has_c_user = any(c["name"] == "c_user" for c in cookies)
             await page.goto(
                 "https://www.facebook.com/",
                 wait_until="domcontentloaded",
@@ -60,6 +62,9 @@ class SessionManager:
             login_form = await page.query_selector('form[action*="login"], input[name="email"]')
             if login_form:
                 logger.warning("session_expired_login_form_detected")
+                return False
+            if not has_c_user:
+                logger.warning("session_expired_no_c_user_cookie")
                 return False
             # Check for typical logged-in elements
             nav = await page.query_selector('[role="navigation"], div[role="banner"]')

@@ -113,6 +113,7 @@ services:
       REDDIT_CLIENT_SECRET: ${REDDIT_CLIENT_SECRET:-}
       FB_BROWSER_ENABLED: ${FB_BROWSER_ENABLED:-false}
       FB_BROWSER_CRAWLER_BASE_URL: ${FB_BROWSER_CRAWLER_BASE_URL:-http://fb-crawler:8100}
+      FB_BROWSER_WEBHOOK_SECRET: ${FB_BROWSER_WEBHOOK_SECRET:-}
       ANDROID_BRIDGE_ENABLED: ${ANDROID_BRIDGE_ENABLED:-false}
       ANDROID_BRIDGE_AUTH_TOKEN: ${ANDROID_BRIDGE_AUTH_TOKEN:-}
       ENRICHMENT_ENABLED: ${ENRICHMENT_ENABLED:-false}
@@ -144,7 +145,29 @@ services:
       - frontend
       - backend
 
-  # === Prometheus ===
+  # === Facebook browser crawler ===
+  # Keep the account session in the private crawler volume; never bake it into the image.
+  fb-crawler:
+    build:
+      context: ./apps/fb-crawler
+      dockerfile: Dockerfile
+    container_name: openjob-fb-crawler
+    environment:
+      FB_WEBHOOK_URL: http://server:3000/api/internal/fb-event
+      FB_WEBHOOK_SECRET: ${FB_BROWSER_WEBHOOK_SECRET:-}
+      FB_SESSION_PATH: /data/sessions/fb_session.json
+      FB_CRAWLER_CONFIG_DIR: /config
+      FB_PROXY_URL: ${FB_PROXY_URL:-}
+    volumes:
+      - fb_sessions:/data/sessions
+      - ./apps/fb-crawler/config:/config:ro
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - backend
+
   # === Dashboard (Next.js standalone) ===
   dashboard:
     build:
@@ -267,4 +290,6 @@ volumes:
   grafana_data:
     driver: local
   alertmanager_data:
+    driver: local
+  fb_sessions:
     driver: local

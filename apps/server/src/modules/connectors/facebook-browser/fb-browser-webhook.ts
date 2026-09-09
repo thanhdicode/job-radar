@@ -14,6 +14,7 @@ export function registerFbBrowserWebhookRoute(
   opts: {
     connector: FbBrowserConnector;
     logger: Logger;
+    webhookSecret: string;
   },
 ): void {
   // Crawler bursts can exceed the GLOBAL 100/min limiter; this route is
@@ -27,6 +28,12 @@ export function registerFbBrowserWebhookRoute(
     },
     async (req: FastifyRequest, reply: FastifyReply) => {
     const { connector, logger } = opts;
+
+    const headerSecret = req.headers['x-openjob-fb-webhook-secret'];
+    if (headerSecret !== opts.webhookSecret) {
+      reply.code(401);
+      return { error: 'unauthorized' };
+    }
 
     if (!req.body || typeof req.body !== 'object') {
       reply.code(400);
@@ -48,6 +55,10 @@ export function registerFbBrowserWebhookRoute(
 
     try {
       const result = await connector.ingestWebhookPayload(parsed.data);
+      if (result.errors > 0) {
+        reply.code(502);
+        return { ok: false, ...result };
+      }
       reply.code(200);
       return {
         ok: true,
