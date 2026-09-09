@@ -9,6 +9,7 @@ This is more reliable than HTML scraping and faster than full browser automation
 from __future__ import annotations
 
 import asyncio
+import os
 import random
 from typing import Any
 
@@ -100,6 +101,17 @@ class HeadlessBrowserPoller:
             return False
         try:
             await self._context.storage_state(path=self.session_file)
+            # The file holds live Facebook auth cookies (c_user, xs) - a full
+            # account takeover in plain text. Playwright writes it with the
+            # default umask, i.e. world-readable 0644, and this path is a shared
+            # docker volume in production. Narrow it to owner-only.
+            try:
+                os.chmod(self.session_file, 0o600)
+            except OSError as exc:
+                # Best-effort: chmod is a no-op on Windows dev machines and can
+                # fail on some volume drivers. Losing the hardening must not
+                # lose the session write that just succeeded.
+                logger.warning("session_state_chmod_failed", error=str(exc))
             logger.info("session_state_saved", path=self.session_file)
             return True
         except Exception as exc:
