@@ -1,123 +1,149 @@
-# OpenJob — Production Deployment ($0 chi phí)
+# OpenJob — Production Deployment (DigitalOcean + GitHub Student Pack)
 
-> Kiến trúc single-VM: **Oracle Cloud Always Free (ARM Ampere A1 — 4 OCPU / 24GB RAM /
-> 200GB disk, free vĩnh viễn)** chạy toàn bộ stack qua Docker Compose.
-> Dashboard + API + TLS cùng 1 domain → không cần CORS, cookie SameSite=Strict giữ nguyên.
+> Kiến trúc phân tán, tận dụng GitHub Student Developer Pack:
+> **DigitalOcean droplet** (chỉ Caddy + Fastify server, dùng credit $200
+> Student Pack) · **Supabase** (Postgres, đã có sẵn) · **Upstash** (Valkey/
+> queue, free tier) · **Vercel** (dashboard Next.js, Hobby free).
+> Push lên `main` → GitHub Actions tự build, push image, SSH deploy server,
+> và deploy dashboard — không cần thao tác tay.
 
 ---
 
-## 1. Tại sao phương án này là $0
+## 1. Vì sao tách kiến trúc này
 
-| Thành phần | Dịch vụ | Free tier (đã verify) |
+Oracle Cloud Always Free và GCP Always Free đều không khả dụng ở thời điểm
+viết tài liệu này (Oracle: capacity/registration; GCP: yêu cầu prepay ngay cả
+với free tier tại VN). DigitalOcean vẫn còn ưu đãi Student Pack ($200 credit,
+~12 tháng) **đến 31/07/2026** — đây là compute 24/7 khả thi duy nhất còn lại
+cho một server giữ kết nối WebSocket liên tục (Bluesky/Mastodon/Telegram).
+
+Vì VM chỉ cần chạy server + Caddy (không Postgres/Valkey/dashboard), một
+droplet **$6/tháng (1GB RAM)** là đủ — kéo dài thời gian dùng credit.
+
+| Thành phần | Dịch vụ | Chi phí |
 |---|---|---|
-| VM chạy server+DB+cache+dashboard+TLS | **Oracle Cloud Always Free** | ARM A1 4 OCPU/24GB, 200GB, luôn miễn phí |
-| TLS certificate | Caddy (Let's Encrypt) | miễn phí tự động |
-| Domain | DuckDNS subdomain | miễn phí |
-| Monitoring (tùy chọn) | Prometheus + Grafana trên chính VM | miễn phí |
-| Backup | script cron vào local disk / rclone | miễn phí |
-
-**Phương án thay thế** (nếu Oracle hết capacity region của bạn):
-- Postgres managed: **Neon Free** (0.5GB, scale-to-zero) — thay service postgres
-- Valkey: **Upstash Free** (500K commands/tháng) — thay service valkey
-- Dashboard riêng lẻ: **Vercel Hobby** (non-commercial — cá nhân dùng OK)
-
-Chi phí: **0đ/tháng**. Giới hạn thực tế: 24GB RAM đủ dư cho ~2.500 jobs/ngày;
-Neon 0.5GB đủ ~6 tháng dữ liệu với retention mặc định.
+| Server (Fastify) + TLS | DigitalOcean droplet + Caddy | Student Pack credit, sau đó ~$6/tháng |
+| Database | Supabase Postgres (đã có) | Free tier hiện tại |
+| Queue/cache | Upstash Redis (tương thích Valkey) | Free tier (500K lệnh/tháng) |
+| Dashboard | Vercel Hobby | Free (phi thương mại) |
+| Domain (tùy chọn) | Namecheap `.me` | Free 1 năm (Student Pack) |
+| Error tracking (tùy chọn) | Sentry Team | Free (Student Pack) |
 
 ---
 
-## 2. Các bước deploy (~30 phút)
+## 2. Chuẩn bị tài khoản (làm 1 lần, thủ công)
 
-### Bước 1 — Tạo VM Oracle
-1. Đăng ký cloud.oracle.com (cần thẻ để verify, không bị charge Always Free).
-2. Compute → Create Instance:
-   - Image: **Ubuntu 24.04**
-   - Shape: **VM.Standard.A1.Flex**, 4 OCPU / 24 GB
-   - Boot volume: 200 GB
-   - ⚠️ Nếu báo *out of capacity*: thử lại giờ thấp điểm (2–7h sáng VN) hoặc đổi
-     availability domain; đây là vấn đề phổ biến và chỉ cần kiên nhẫn.
-3. Ingress rule: mở port **22, 80, 443**.
+1. **DigitalOcean**: redeem Student Pack credit → tạo droplet Ubuntu 24.04,
+   1GB RAM (Basic plan) là đủ cho riêng server + Caddy.
+2. **Supabase**: lấy connection string ở *Project Settings → Database →
+   Connection pooling* (port `6543`, pgbouncer, `?sslmode=require`).
+3. **Upstash**: tạo Redis database (free), copy connection string dạng
+   `rediss://default:<password>@<db>.upstash.io:6379`.
+4. **Vercel**: import repo, root app là `apps/dashboard`
+   (`vercel.json` đã cấu hình `buildCommand`/`outputDirectory`).
+5. **GitHub Container Registry**: không cần setup thêm — `GITHUB_TOKEN` mặc
+   định có quyền push package của chính repo.
 
-### Bước 2 — DNS
-DuckDNS → tạo subdomain (vd `openjob.duckdns.org`) → trỏ về public IP của VM.
+## 3. Bootstrap VM (một lần)
 
-### Bước 3 — Bootstrap VPS
 ```bash
-ssh ubuntu@<VM_IP>
-git clone https://github.com/thanhdicode/openjob.git /opt/openjob
-cd /opt/openjob
-sudo bash infra/deploy/bootstrap-vps.sh        # docker + ufw + fail2ban + hardening
+ssh root@<DROPLET_IP>
+git clone https://github.com/thanhdicode/job-radar.git /opt/openjob-src
+cd /opt/openjob-src
+sudo bash infra/deploy/bootstrap-vps.sh   # docker + ufw + fail2ban + deploy user
 ```
 
-### Bước 4 — Environment
 ```bash
-cp .env.production.example .env
-openssl rand -hex 24   # POSTGRES_PASSWORD
-openssl rand -hex 32   # SESSION_SECRET
-openssl rand -hex 16   # TELEGRAM_WEBHOOK_SECRET (tuỳ chọn)
-nano .env              # điền các giá trị __CHANGE_ME__
+# Copy the two files GitHub Actions expects on the VM:
+sudo cp infra/deploy/compose.vps.yaml infra/deploy/Caddyfile /opt/openjob/
+sudo cp .env.production.example /opt/openjob/.env
+sudo nano /opt/openjob/.env   # fill DATABASE_URL, VALKEY_URL, secrets — see below
 ```
-Bắt buộc đúng: `APP_DOMAIN`, `POSTGRES_PASSWORD`, `VALKEY_PASSWORD`,
+
+Bắt buộc điền đúng: `APP_DOMAIN`, `ALLOWED_ORIGINS` (origin Vercel dashboard),
+`DATABASE_URL` (Supabase pooling URI), `VALKEY_URL` (Upstash `rediss://`),
 `SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALERT_CHAT_ID`,
 `ADMIN_EMAIL`, `ADMIN_PASSWORD_BOOTSTRAP`.
 
-### Bước 5 — Build & chạy
+Cho phép GitHub Actions SSH vào bằng user `deploy` (không dùng root):
+
 ```bash
-sudo docker compose -f compose.prod.yaml up -d --build
-# Compose project name is `openjob` (set in compose.yaml). Old `job-radar` volumes from a previous upgrade are orphaned — remove them manually if you no longer need the old data.
-# Migration (chạy trong container, image đã đóng gói sẵn file SQL):
-sudo docker compose -f compose.prod.yaml exec server node packages/database/dist/migrate.js
+sudo mkdir -p /home/deploy/.ssh
+sudo tee /home/deploy/.ssh/authorized_keys < ~/.ssh/github_actions_deploy.pub
+sudo chown -R deploy:deploy /home/deploy/.ssh
+sudo chmod 700 /home/deploy/.ssh && sudo chmod 600 /home/deploy/.ssh/authorized_keys
 ```
 
-Kiểm tra:
+## 4. Migration lần đầu
+
+Migration chạy từ máy dev/CI thẳng vào Supabase (không cần chạy trong VM):
+
 ```bash
-curl -s https://$APP_DOMAIN/health/live          # {"status":"live"}
-docker compose -f compose.prod.yaml ps           # tất cả healthy
+DATABASE_URL="<supabase-pooling-uri>?sslmode=require" node packages/database/dist/migrate.js
 ```
 
-### Bước 6 — Telegram webhook (để nhận callback SAVE/CONTACTED)
+## 5. GitHub Actions secrets (Settings → Secrets and variables → Actions)
+
+| Secret | Giá trị |
+|---|---|
+| `VPS_HOST` | IP droplet |
+| `VPS_USER` | `deploy` |
+| `VPS_SSH_KEY` | private key khớp `authorized_keys` ở bước 3 |
+| `VERCEL_TOKEN` | Vercel → Settings → Tokens |
+| `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` | `vercel link` cục bộ rồi đọc `.vercel/project.json` |
+
+`GITHUB_TOKEN` cho GHCR đã có sẵn, không cần tạo.
+
+Các biến còn lại (`DATABASE_URL`, `VALKEY_URL`, bot token, session secret,
+...) sống trong `/opt/openjob/.env` **trên VM**, không đưa vào GitHub Secrets
+— `compose.vps.yaml` đọc qua `env_file`.
+
+## 6. CI/CD tự động (push là lên)
+
+`.github/workflows/deploy.yml` chạy khi push `main`:
+
+1. **build-and-push-server** — build multi-stage image `apps/server/Dockerfile`,
+   push lên `ghcr.io/<owner>/openjob/server:main`.
+2. **deploy-server** — SSH vào droplet, `docker compose pull && up -d`.
+3. **deploy-dashboard** — build + deploy `apps/dashboard` lên Vercel production.
+
+Không cần thao tác tay sau khi secrets đã cấu hình — chỉ `git push origin main`.
+
+## 7. Kiểm tra sau deploy
+
 ```bash
-curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
-  -d "url=https://$APP_DOMAIN/webhooks/telegram" \
-  -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+curl -s https://$APP_DOMAIN/health/live      # {"status":"live"}
+ssh deploy@<DROPLET_IP> 'docker compose -f /opt/openjob/compose.vps.yaml ps'
 ```
-Không set webhook cũng chạy được: hệ thống vẫn gửi alert outbound bình thường,
-chỉ thiếu nút bấm feedback trong chat.
 
-### Bước 7 — Backup tự động
+## 8. Bảo mật đã bật sẵn
+
+- UFW chỉ mở 22/80/443 + fail2ban SSH.
+- Caddy: security headers, HSTS, HTTP→HTTPS tự động (Let's Encrypt).
+- Deploy qua user `deploy` không phải `root`; SSH key riêng cho CI.
+- Supabase/Upstash bắt buộc TLS (`sslmode=require` / `rediss://`).
+- Secrets chỉ sống trong `/opt/openjob/.env` trên VM và Vercel project
+  settings — không commit, không log.
+
+## 9. Vận hành hàng ngày
+
 ```bash
-crontab -e
-# 03:00 hằng ngày: dump postgres + rotate
-0 3 * * * cd /opt/openjob && sudo ./infra/backup.sh >> /var/log/openjob-backup.log 2>&1
-```
-Restore drill: `./infra/restore.sh <dump-file>` (chạy thử 1 lần sau khi lên production —
-MVP gate #6 yêu cầu backup restore test PASS).
-
----
-
-## 3. Bảo mật đã bật sẵn
-- Postgres/Valkey chỉ bind `127.0.0.1` trong Docker network — không expose ra ngoài
-- UFW chỉ mở 22/80/443 + fail2ban SSH
-- Caddy: security headers, HSTS, HTTP→HTTPS redirect
-- Server: rate-limit 100 req/phút, Zod validation mọi boundary, secret redact logs
-- Dashboard: session HttpOnly SameSite=Strict, admin credentials bootstrap
-- Secrets: toàn bộ qua `.env`, không bao giờ commit
-
-## 4. Vận hành hàng ngày
-```bash
-# Xem trạng thái connector (RUNNING/DEGRADED/RATE_LIMITED per nguồn)
+# Xem trạng thái connector
 curl -s https://$APP_DOMAIN/health/connectors | jq
 
-# Metrics nội bộ (SSH tunnel rồi mở localhost:9090)
-ssh -L 9090:localhost:9090 ubuntu@<VM_IP>
-ssh -L 3001:localhost:3001 ubuntu@<VM_IP>   # Grafana
+# Xem log server
+ssh deploy@<DROPLET_IP> 'docker compose -f /opt/openjob/compose.vps.yaml logs -f server'
 
-# Update version mới
-cd /opt/openjob && git pull
-sudo docker compose -f compose.prod.yaml up -d --build
+# Backup Postgres: dùng Supabase's own point-in-time recovery / scheduled
+# backups (Dashboard → Database → Backups) — infra/backup.sh không còn cần
+# thiết vì Postgres không còn chạy trong VM.
 ```
 
-## 5. Chi phí & giới hạn tóm tắt
-- Oracle Always Free: **không expire**, nhưng vượt 200GB disk / out-of-capacity là
-  hai rủi ro chính → đặt retention hợp lý (đã cấu hình) + monitor dung lượng.
-- Toàn bộ connectors đều flag-OFF/OFF-by-default trừ nhóm public API — bật dần theo nhu cầu.
+## 10. Giới hạn cần theo dõi
+
+- Upstash free: 500K lệnh Redis/tháng — đủ cho enrichment queue ở tải hiện
+  tại; theo dõi qua Upstash console nếu bật thêm connector nặng.
+- DigitalOcean Student Pack credit hết hạn redeem sau 31/07/2026; credit đã
+  redeem dùng được ~12 tháng kể từ ngày redeem.
+- Supabase free tier: 500MB DB, dự án cần dọn theo `OPPORTUNITY_RETENTION_DAYS`
+  (mặc định 180 ngày) để tránh vượt hạn mức.

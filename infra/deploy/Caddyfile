@@ -1,0 +1,46 @@
+{
+  email {$TLS_EMAIL:ops@example.com}
+}
+
+# DigitalOcean VM serves only the API/webhooks/health. The dashboard is a
+# separate deployment on Vercel and is not reverse-proxied here.
+{$APP_DOMAIN} {
+  encode zstd gzip
+
+  header {
+    X-Frame-Options "DENY"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+    Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Strict-Transport-Security "max-age=31536000"
+    -Server
+  }
+
+  # Internal-only endpoint (scrape via docker network / SSH tunnel).
+  handle /metrics {
+    respond 403
+  }
+
+  handle /api/* {
+    reverse_proxy server:3000
+  }
+
+  handle /webhooks/* {
+    reverse_proxy server:3000
+  }
+
+  handle /health/* {
+    reverse_proxy server:3000
+  }
+
+  handle {
+    respond 404
+  }
+
+  log {
+    output file /data/access.log {
+      roll_size 10mb
+      roll_keep 5
+    }
+  }
+}
